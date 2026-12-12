@@ -11,9 +11,30 @@ class Settings(BaseSettings):
     env: str = "dev"
     database_url: str = "postgresql+asyncpg://sourex:sourex@localhost:5432/sourex"
     redis_url: str = "redis://localhost:6379/0"
-    # Секрет для подписи сессий и кодов. В проде обязательно задать свой.
+    # Секрет для подписи кодов. В проде обязательно задать свой.
     secret_key: str = "dev-secret-change-me"
     cors_origins: list[str] = ["http://localhost:3000"]
+
+    # Вход по одноразовому коду
+    otp_ttl_seconds: int = 600
+    otp_resend_seconds: int = 60
+    otp_max_attempts: int = 5
+    session_days: int = 30
+    session_cookie: str = "sourex_session"
+    # Почты, которые при регистрации сразу получают права администратора
+    admin_emails: list[str] = []
+
+    # Отправка писем: "console" (печать в лог) или "smtp"
+    mail_backend: str = "console"
+    smtp_host: str = ""
+    smtp_port: int = 465
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = "Sourex <no-reply@sourex.ru>"
+
+    @property
+    def cookie_secure(self) -> bool:
+        return self.env != "dev" and self.env != "test"
 
 
 @lru_cache
