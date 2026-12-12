@@ -17,7 +17,7 @@ from app.notifications.mailer import get_mailer  # noqa: E402
 @pytest.fixture(autouse=True)
 async def clean_state():
     yield
-    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name != "tariffs")
     if tables:
         async with engine.begin() as conn:
             await conn.execute(text(f"TRUNCATE {tables} CASCADE"))

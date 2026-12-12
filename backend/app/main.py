@@ -1,8 +1,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import models as _models  # noqa: F401  регистрирует все модели
 from app.api import health
 from app.auth import router as auth
+from app.billing import router as billing
 from app.catalog import router as catalog
 from app.core.config import get_settings
 
@@ -20,6 +22,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
     app.include_router(catalog.router, prefix="/api")
+    app.include_router(billing.router, prefix="/api")
     return app
 
 

@@ -1,4 +1,5 @@
 """Все модели импортируются здесь, чтобы Alembic видел их в Base.metadata."""
 
 from app.auth.models import Session, User  # noqa: F401
+from app.billing.models import Payment, Subscription, Tariff  # noqa: F401
 from app.core.db import Base  # noqa: F401
