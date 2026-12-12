@@ -3,3 +3,4 @@
 from app.auth.models import Session, User  # noqa: F401
 from app.billing.models import Payment, Subscription, Tariff  # noqa: F401
 from app.core.db import Base  # noqa: F401
+from app.garage.models import Vehicle  # noqa: F401
