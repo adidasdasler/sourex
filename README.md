@@ -32,5 +32,24 @@ uv run pytest
 ## Структура
 
 - `backend/app/core` — настройки, подключение к БД и Redis
-- `backend/app/api` — HTTP-эндпоинты
-- `backend/migrations` — миграции Alembic
+- `backend/app/auth` — вход по одноразовому коду на почту, сессии в httpOnly cookie, профиль
+- `backend/app/suppliers` — поставщики: клиент API АвтоЕвро и тестовый поставщик
+- `backend/app/catalog` — поиск по артикулу, кэш в Redis, скрытие цен без подписки
+- `backend/app/billing` — тарифы, подписки, платёжные провайдеры (пока тестовый)
+- `backend/app/garage` — гараж и расшифровка VIN
+- `backend/app/admin` — API админки: пользователи, подписки, платежи, тарифы
+- `backend/migrations` — миграции Alembic (тарифы заводятся миграцией)
+
+## Настройки
+
+Все через переменные окружения с префиксом `SOUREX_` (см. `backend/app/core/config.py`).
+Главные:
+
+- `SOUREX_AUTOEURO_API_KEY`, `SOUREX_AUTOEURO_DELIVERY_KEY` — ключ API и способ доставки
+  АвтоЕвро. Без ключа поиск работает на тестовых данных.
+- `SOUREX_ADMIN_EMAILS` — почты администраторов, например `["me@example.ru"]`.
+- `SOUREX_MAIL_BACKEND=smtp` и `SOUREX_SMTP_*` — отправка кодов входа. По умолчанию код
+  печатается в лог.
+- `SOUREX_SUBSCRIBER_MARKUP_PERCENT` — наценка к оптовой цене для подписчиков (по умолчанию 0).
+
+В режиме разработки оплата подписки тестовая: ссылка на оплату сразу её подтверждает.
