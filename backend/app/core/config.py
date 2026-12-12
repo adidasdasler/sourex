@@ -32,6 +32,17 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     mail_from: str = "Sourex <no-reply@sourex.ru>"
 
+    # АвтоЕвро. Без ключа работает тестовый поставщик с выдуманными данными.
+    autoeuro_api_key: str = ""
+    autoeuro_delivery_key: str = ""
+    autoeuro_daily_search_limit: int = 3000
+
+    # Каталог
+    offers_cache_seconds: int = 900
+    brands_cache_seconds: int = 86400
+    # Наценка к закупочной цене для подписчиков, %. 0 = чистая оптовая цена.
+    subscriber_markup_percent: float = 0.0
+
     @property
     def cookie_secure(self) -> bool:
         return self.env != "dev" and self.env != "test"

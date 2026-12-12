@@ -1,0 +1,100 @@
+from decimal import Decimal
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
+
+from app.auth.deps import OptionalUser
+from app.catalog import service
+from app.catalog.access import can_see_prices
+from app.catalog.normalize import normalize_code
+from app.core.deps import DbSession, RedisDep
+from app.suppliers.base import SupplierError
+from app.suppliers.registry import get_supplier
+
+router = APIRouter(prefix="/catalog", tags=["catalog"])
+
+
+class BrandOut(BaseModel):
+    brand: str
+    code: str
+    name: str
+
+
+class OfferOut(BaseModel):
+    offer_key: str
+    brand: str
+    code: str
+    name: str
+    price: Decimal | None  # None, если у пользователя нет подписки
+    amount: int
+    packing: int
+    delivery_days_min: int | None
+    delivery_days_max: int | None
+    returnable: bool
+    rejects_percent: float | None
+    is_cross: bool
+    warehouse: str
+
+
+class OffersOut(BaseModel):
+    prices_visible: bool
+    offers: list[OfferOut]
+
+
+Code = Annotated[str, Query(min_length=2, max_length=64)]
+
+
+def _supplier_error(e: SupplierError) -> HTTPException:
+    return HTTPException(503, str(e) or "Поставщик временно недоступен")
+
+
+@router.get("/brands")
+async def brands(code: Code, redis: RedisDep) -> list[BrandOut]:
+    """Шаг 1 поиска: по артикулу найти, каким брендам он принадлежит."""
+    if len(normalize_code(code)) < 2:
+        raise HTTPException(422, "Слишком короткий артикул")
+    try:
+        found = await service.search_brands(redis, get_supplier(), code)
+    except SupplierError as e:
+        raise _supplier_error(e) from e
+    return [BrandOut(brand=b.brand, code=b.code, name=b.name) for b in found]
+
+
+@router.get("/offers")
+async def offers(
+    brand: Annotated[str, Query(min_length=1, max_length=64)],
+    code: Code,
+    redis: RedisDep,
+    db: DbSession,
+    user: OptionalUser,
+    crosses: bool = True,
+) -> OffersOut:
+    """Шаг 2: предложения по бренду и артикулу. Цены видят только подписчики."""
+    try:
+        found = await service.search_offers(redis, get_supplier(), brand, code, crosses)
+    except SupplierError as e:
+        raise _supplier_error(e) from e
+    visible = await can_see_prices(db, user)
+    found = sorted(found, key=lambda o: (o.is_cross, o.delivery_days_min or 0, o.price))
+    return OffersOut(
+        prices_visible=visible,
+        offers=[
+            OfferOut(
+                offer_key=o.offer_key,
+                brand=o.brand,
+                code=o.code,
+                name=o.name,
+                price=service.sell_price(o.price) if visible else None,
+                amount=o.amount,
+                packing=o.packing,
+                delivery_days_min=o.delivery_days_min,
+                delivery_days_max=o.delivery_days_max,
+                returnable=o.returnable,
+                rejects_percent=o.rejects_percent,
+                is_cross=o.is_cross,
+                warehouse=o.warehouse,
+            )
+            for o in found
+        ],
+    )
