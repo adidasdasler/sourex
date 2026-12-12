@@ -1,0 +1,128 @@
+<script setup lang="ts">
+definePageMeta({ middleware: 'admin' })
+
+interface Stats { users: number; active_subscribers: number; revenue_month: number; supplier: string; supplier_requests_today: number }
+interface AUser { id: string; email: string; name: string | null; phone: string | null; is_admin: boolean; is_blocked: boolean; created_at: string; active_until: string | null }
+interface Payment { id: string; user_id: string; tariff_code: string | null; amount: number; status: string; provider: string; created_at: string; paid_at: string | null }
+interface Tariff { code: string; title: string; price: number; badge: string | null }
+
+const { user: me } = useAuth()
+const tab = ref('users')
+const stats = ref<Stats | null>(null)
+const users = ref<AUser[]>([])
+const payments = ref<Payment[]>([])
+const tariffs = ref<Tariff[]>([])
+const q = ref('')
+const grantTariff = ref('1m')
+const error = ref('')
+
+async function loadStats() { stats.value = await api<Stats>('/admin/stats') }
+async function loadUsers() { users.value = await api<AUser[]>('/admin/users', { query: q.value ? { q: q.value } : {} }) }
+async function loadPayments() { payments.value = await api<Payment[]>('/admin/payments') }
+async function loadTariffs() { tariffs.value = await api<Tariff[]>('/tariffs') }
+
+onMounted(() => Promise.all([loadStats(), loadUsers(), loadTariffs()]))
+watch(tab, (t) => { if (t === 'payments') loadPayments() })
+
+async function act(fn: () => Promise<unknown>) {
+  error.value = ''
+  try { await fn(); await Promise.all([loadUsers(), loadStats()]) } catch (e: any) { error.value = e.message }
+}
+const grant = (u: AUser) => act(() => api(`/admin/users/${u.id}/grant`, { method: 'POST', body: { tariff: grantTariff.value } }))
+const toggleBlock = (u: AUser) => act(() => api(`/admin/users/${u.id}`, { method: 'PATCH', body: { is_blocked: !u.is_blocked } }))
+
+async function saveTariff(t: Tariff) {
+  error.value = ''
+  try { await api(`/admin/tariffs/${t.code}`, { method: 'PATCH', body: { price: Number(t.price), badge: t.badge || null } }) }
+  catch (e: any) { error.value = e.message }
+}
+const statusLabel: Record<string, string> = { pending: 'Ожидает', succeeded: 'Оплачен', canceled: 'Отменён' }
+</script>
+
+<template>
+  <div class="container section stack">
+    <h1>Админка</h1>
+    <div v-if="stats" class="kpis">
+      <div class="card kpi"><span class="muted">Пользователей</span><b>{{ stats.users }}</b></div>
+      <div class="card kpi"><span class="muted">Активных подписок</span><b>{{ stats.active_subscribers }}</b></div>
+      <div class="card kpi"><span class="muted">Выручка за месяц</span><b>{{ rub(stats.revenue_month) }}</b></div>
+      <div class="card kpi"><span class="muted">Запросов к поставщику сегодня</span><b>{{ stats.supplier_requests_today }}</b><span class="muted small">{{ stats.supplier === 'mock' ? 'тестовые данные' : stats.supplier }}</span></div>
+    </div>
+
+    <div class="tabs">
+      <button v-for="[id, label] in [['users', 'Пользователи'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+    </div>
+    <p v-if="error" class="error">{{ error }}</p>
+
+    <template v-if="tab === 'users'">
+      <form class="row" @submit.prevent="loadUsers">
+        <input v-model="q" class="input grow" placeholder="Почта, телефон или имя" />
+        <button class="btn btn-dark">Найти</button>
+        <label class="row small">Выдавать тариф
+          <select v-model="grantTariff" class="input sel">
+            <option v-for="t in tariffs" :key="t.code" :value="t.code">{{ t.title }}</option>
+          </select>
+        </label>
+      </form>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Почта</th><th>Имя / телефон</th><th>Подписка до</th><th>Статус</th><th></th></tr></thead>
+          <tbody>
+            <tr v-for="u in users" :key="u.id">
+              <td><b>{{ u.email }}</b> <span v-if="u.is_admin" class="badge">админ</span></td>
+              <td>{{ u.name }}<div class="muted">{{ u.phone }}</div></td>
+              <td>{{ u.active_until ? date(u.active_until) : '—' }}</td>
+              <td><span v-if="u.is_blocked" class="badge badge-accent">Заблокирован</span><span v-else class="badge badge-good">Активен</span></td>
+              <td class="num">
+                <div class="row actions">
+                  <button class="btn btn-ghost btn-sm" @click="grant(u)">Выдать подписку</button>
+                  <button v-if="u.id !== me?.id" class="btn btn-ghost btn-sm" @click="toggleBlock(u)">{{ u.is_blocked ? 'Разблокировать' : 'Заблокировать' }}</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </template>
+
+    <div v-else-if="tab === 'payments'" class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Создан</th><th>Тариф</th><th class="num">Сумма</th><th>Статус</th><th>Провайдер</th></tr></thead>
+        <tbody>
+          <tr v-for="p in payments" :key="p.id">
+            <td>{{ new Date(p.created_at).toLocaleString('ru-RU') }}</td>
+            <td>{{ p.tariff_code }}</td>
+            <td class="num">{{ rub(p.amount) }}</td>
+            <td>{{ statusLabel[p.status] || p.status }}</td>
+            <td>{{ p.provider === 'fake' ? 'тестовый' : p.provider }}</td>
+          </tr>
+          <tr v-if="!payments.length"><td colspan="5" class="muted">Платежей пока нет</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-else class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Тариф</th><th>Цена, ₽</th><th>Метка</th><th></th></tr></thead>
+        <tbody>
+          <tr v-for="t in tariffs" :key="t.code">
+            <td><b>{{ t.title }}</b></td>
+            <td><input v-model="t.price" class="input sel" type="number" min="1" /></td>
+            <td><input v-model="t.badge" class="input" /></td>
+            <td class="num"><button class="btn btn-dark btn-sm" @click="saveTariff(t)">Сохранить</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.kpi { display: flex; flex-direction: column; }
+.kpi b { font-size: 28px; }
+.small { font-size: 14px; }
+.sel { width: auto; min-width: 140px; }
+.actions { justify-content: flex-end; flex-wrap: nowrap; }
+p { margin: 0; }
+</style>

@@ -1,0 +1,155 @@
+<script setup lang="ts">
+interface Brand { brand: string; code: string; name: string }
+interface Offer {
+  offer_key: string; brand: string; code: string; name: string; price: string | null
+  amount: number; packing: number; delivery_days_min: number | null; delivery_days_max: number | null
+  returnable: boolean; rejects_percent: number | null; is_cross: boolean; warehouse: string
+}
+
+const route = useRoute()
+const { user } = useAuth()
+const code = computed(() => (route.query.code as string) || '')
+const brand = computed(() => (route.query.brand as string) || '')
+
+const brands = ref<Brand[]>([])
+const offers = ref<Offer[]>([])
+const pricesVisible = ref(false)
+const loading = ref(false)
+const error = ref('')
+
+async function load() {
+  error.value = ''
+  brands.value = []
+  offers.value = []
+  if (!code.value) return
+  loading.value = true
+  try {
+    if (brand.value) {
+      const r = await api<{ prices_visible: boolean; offers: Offer[] }>('/catalog/offers', {
+        query: { brand: brand.value, code: code.value },
+      })
+      offers.value = r.offers
+      pricesVisible.value = r.prices_visible
+    } else {
+      brands.value = await api<Brand[]>('/catalog/brands', { query: { code: code.value } })
+      if (brands.value.length === 1) {
+        const b = brands.value[0]!
+        await navigateTo({ query: { code: b.code, brand: b.brand } }, { replace: true })
+      }
+    }
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
+}
+watch(() => route.query, load, { immediate: true })
+
+const originals = computed(() => offers.value.filter((o) => !o.is_cross))
+const crosses = computed(() => offers.value.filter((o) => o.is_cross))
+
+function days(o: Offer) {
+  const a = o.delivery_days_min, b = o.delivery_days_max
+  if (a == null) return '—'
+  if (a === 0 && (b ?? 0) <= 1) return 'Сегодня–завтра'
+  return b && b !== a ? `${a}–${b} дн.` : `${a} дн.`
+}
+</script>
+
+<template>
+  <div class="container section stack">
+    <SearchBox :key="code" :initial="code" />
+
+    <p v-if="loading" class="muted">Ищем…</p>
+    <p v-else-if="error" class="error">{{ error }}</p>
+
+    <template v-else-if="code && !brand">
+      <h2>Чей артикул {{ code }}?</h2>
+      <p v-if="!brands.length" class="muted">Ничего не нашли. Проверьте артикул.</p>
+      <div class="brands">
+        <NuxtLink v-for="b in brands" :key="b.brand" :to="{ query: { code: b.code, brand: b.brand } }" class="card brand">
+          <b>{{ b.brand }}</b>
+          <span class="muted">{{ b.name }}</span>
+        </NuxtLink>
+      </div>
+    </template>
+
+    <template v-else-if="brand">
+      <div class="row">
+        <h2 class="grow">{{ brand }} {{ code }}</h2>
+        <NuxtLink :to="{ query: { code } }">Другой бренд</NuxtLink>
+      </div>
+
+      <div v-if="!pricesVisible" class="card gate row">
+        <div class="grow">
+          <b>Цены видны по подписке</b>
+          <div class="muted">От 299 ₽ за сутки. Наличие и сроки показываем всем.</div>
+        </div>
+        <NuxtLink v-if="!user" :to="{ path: '/login', query: { next: route.fullPath } }" class="btn btn-ghost">Войти</NuxtLink>
+        <NuxtLink to="/tariffs" class="btn">Открыть оптовые цены</NuxtLink>
+      </div>
+
+      <p v-if="!offers.length" class="muted">Предложений нет.</p>
+      <template v-for="group in [{ title: 'Запрошенный артикул', list: originals }, { title: 'Аналоги', list: crosses }]" :key="group.title">
+        <template v-if="group.list.length">
+          <h3>{{ group.title }}</h3>
+          <div class="cards-m">
+            <div v-for="o in group.list" :key="o.offer_key" class="card om">
+              <div class="row"><b class="grow">{{ o.brand }} {{ o.code }}</b>
+                <b v-if="o.price">{{ rub(o.price) }}</b><span v-else class="price-hidden">0 000 ₽</span>
+              </div>
+              <div>{{ o.name }}</div>
+              <div class="row muted small">
+                <span>{{ o.warehouse }}</span><span>{{ o.amount }} шт.</span><span>{{ days(o) }}</span>
+                <span v-if="o.returnable" class="badge badge-good">Возврат</span>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrap desk">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Бренд / артикул</th><th>Название</th><th>Склад</th>
+                  <th class="num">Наличие</th><th class="num">Срок</th><th>Возврат</th><th class="num">Цена</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="o in group.list" :key="o.offer_key">
+                  <td><b>{{ o.brand }}</b><div class="muted">{{ o.code }}</div></td>
+                  <td>{{ o.name }}</td>
+                  <td>{{ o.warehouse }}</td>
+                  <td class="num">{{ o.amount }} шт.</td>
+                  <td class="num">{{ days(o) }}</td>
+                  <td><span v-if="o.returnable" class="badge badge-good">Можно</span><span v-else class="badge">Нет</span></td>
+                  <td class="num">
+                    <b v-if="o.price">{{ rub(o.price) }}</b>
+                    <span v-else class="price-hidden" aria-label="Цена скрыта">0 000 ₽</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
+      </template>
+    </template>
+
+    <template v-else>
+      <h2>Поиск по артикулу</h2>
+      <p class="muted">Введите номер детали. Подбор по VIN появится позже, а пока сохраните машину в гараже.</p>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.brands { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.brand { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; }
+.brand:hover { border-color: var(--ink); }
+.cards-m { display: none; }
+.om { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
+.small { font-size: 14px; gap: 10px; }
+@media (max-width: 720px) {
+  .cards-m { display: flex; flex-direction: column; gap: 8px; }
+  .desk { display: none; }
+}
+.gate { background: var(--rec); border-color: #f0d3c4; }
+</style>

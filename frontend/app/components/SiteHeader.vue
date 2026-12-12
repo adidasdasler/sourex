@@ -1,0 +1,32 @@
+<script setup lang="ts">
+const { user, canSeePrices, logout } = useAuth()
+</script>
+
+<template>
+  <header class="hdr">
+    <div class="container inner">
+      <Logo />
+      <nav class="nav">
+        <NuxtLink to="/search">Поиск</NuxtLink>
+        <NuxtLink to="/tariffs">Тарифы</NuxtLink>
+        <NuxtLink v-if="user?.is_admin" to="/admin">Админка</NuxtLink>
+      </nav>
+      <template v-if="user">
+        <NuxtLink to="/cabinet" class="me">{{ user.name || user.email }}</NuxtLink>
+        <button class="btn btn-ghost btn-sm on-dark" @click="logout">Выйти</button>
+      </template>
+      <NuxtLink v-else to="/login" class="me">Войти</NuxtLink>
+      <NuxtLink v-if="!canSeePrices" to="/tariffs" class="btn">Открыть оптовые цены</NuxtLink>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.hdr { background: var(--brand); color: var(--brand-ink); }
+.inner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-top: 14px; padding-bottom: 14px; }
+.nav { display: flex; gap: 20px; flex: 1; font-weight: 700; }
+.nav a, .me { color: var(--brand-ink); text-decoration: none; font-weight: 700; }
+.nav a.router-link-active { color: #ffb08f; }
+.on-dark { color: var(--brand-ink); border-color: rgba(255, 255, 255, 0.25); }
+.on-dark:hover { background: var(--brand-soft); }
+</style>

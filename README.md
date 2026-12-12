@@ -19,6 +19,18 @@ uv run uvicorn app.main:app --reload
 
 Всё сразу в контейнерах: `docker compose up --build`.
 
+Фронтенд (Nuxt, тема «Графит»), во втором терминале:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Сайт: <http://localhost:3000>. Запросы к `/api` проксируются на бэкенд
+(`SOUREX_API_URL`, по умолчанию `http://localhost:8000`). Код входа в режиме разработки
+печатается в лог бэкенда. Чтобы зайти в админку, добавьте свою почту в `SOUREX_ADMIN_EMAILS`.
+
 ## Тесты и линтер
 
 ```bash
@@ -39,6 +51,8 @@ uv run pytest
 - `backend/app/garage` — гараж и расшифровка VIN
 - `backend/app/admin` — API админки: пользователи, подписки, платежи, тарифы
 - `backend/migrations` — миграции Alembic (тарифы заводятся миграцией)
+- `frontend/app/pages` — страницы: главная, поиск, тарифы, вход, кабинет, админка
+- `frontend/app/assets/main.css` — тема «Графит» (цвета, кнопки, таблицы)
 
 ## Настройки
 
