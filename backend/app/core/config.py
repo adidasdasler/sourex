@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     # АвтоЕвро. Без ключа работает тестовый поставщик с выдуманными данными.
     autoeuro_api_key: str = ""
     autoeuro_delivery_key: str = ""
+    autoeuro_payer_key: str = ""
     autoeuro_daily_search_limit: int = 3000
 
     # Каталог
@@ -42,6 +43,18 @@ class Settings(BaseSettings):
     brands_cache_seconds: int = 86400
     # Наценка к закупочной цене для подписчиков, %. 0 = чистая оптовая цена.
     subscriber_markup_percent: float = 0.0
+
+    # Заказы: правила ручной проверки
+    review_first_order: bool = True
+    review_total_over: int = 30000  # ₽
+    review_price_up_percent: float = 5.0  # подорожание у поставщика после оплаты
+    review_rejects_over: float = 30.0  # % отказов поставщика
+    review_non_returnable: bool = True
+
+    # Сменные модули, ждут ответа АвтоЕвро
+    money_scheme: str = "resale"  # resale: продаёт ИП; позже direct / agent
+    delivery_provider: str = "stub"  # stub: ПВЗ с фиксированной ценой; позже cdek / yandex
+    stub_delivery_price: int = 350
 
     @property
     def cookie_secure(self) -> bool:

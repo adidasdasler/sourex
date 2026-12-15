@@ -12,6 +12,9 @@ from app.auth.models import Session, User
 from app.billing import service as billing
 from app.billing.models import Payment, Subscription, Tariff
 from app.core.deps import DbSession, RedisDep
+from app.orders import service as orders_service
+from app.orders.models import Order
+from app.orders.schemas import AdminOrderOut, order_out
 from app.suppliers.registry import get_supplier
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -79,8 +82,14 @@ async def stats(_: AdminUser, db: DbSession, redis: RedisDep) -> dict:
     )
     supplier = get_supplier().name
     requests_today = await redis.get(f"supplier:{supplier}:requests:{now:%Y%m%d}")
+    to_review = await db.scalar(
+        select(func.count())
+        .select_from(Order)
+        .where(Order.status.in_(["review", "supplier_error", "refund_pending"]))
+    )
     return {
         "users": await db.scalar(select(func.count()).select_from(User)),
+        "orders_need_attention": to_review,
         "active_subscribers": active_subs,
         "revenue_month": int(revenue_month),
         "supplier": supplier,
@@ -154,3 +163,78 @@ async def update_tariff(code: str, body: TariffPatch, _: AdminUser, db: DbSessio
         setattr(t, k, v)
     await db.commit()
     return {"code": t.code, "price": t.price, "is_active": t.is_active, "badge": t.badge}
+
+
+# ---------- заказы ----------
+
+
+class RejectIn(BaseModel):
+    reason: str = Field(min_length=2, max_length=500)
+
+
+class StatusIn(BaseModel):
+    status: str
+    note: str | None = Field(default=None, max_length=500)
+
+
+async def _admin_order(db, order_id: uuid.UUID) -> Order:
+    order = await db.get(Order, order_id)
+    if order is None:
+        raise HTTPException(404, "Заказ не найден")
+    return order
+
+
+async def _admin_order_out(db, order: Order) -> AdminOrderOut:
+    email = await db.scalar(select(User.email).where(User.id == order.user_id))
+    return order_out(order, AdminOrderOut, user_email=email)
+
+
+@router.get("/orders")
+async def orders(
+    _: AdminUser,
+    db: DbSession,
+    status: str | None = None,
+    limit: int = Query(50, le=200),
+    offset: int = 0,
+) -> list[AdminOrderOut]:
+    stmt = select(Order).order_by(Order.created_at.desc()).limit(limit).offset(offset)
+    if status:
+        stmt = stmt.where(Order.status.in_(status.split(",")))
+    return [await _admin_order_out(db, o) for o in await db.scalars(stmt)]
+
+
+@router.get("/orders/{order_id}")
+async def order(order_id: uuid.UUID, _: AdminUser, db: DbSession) -> AdminOrderOut:
+    return await _admin_order_out(db, await _admin_order(db, order_id))
+
+
+async def _order_action(db, order_id, fn) -> AdminOrderOut:
+    order = await _admin_order(db, order_id)
+    try:
+        await fn(order)
+    except orders_service.OrderError as e:
+        raise HTTPException(400, e.message) from e
+    return await _admin_order_out(db, order)
+
+
+@router.post("/orders/{order_id}/approve")
+async def approve_order(order_id: uuid.UUID, _: AdminUser, db: DbSession) -> AdminOrderOut:
+    """Одобрить заказ с проверки (или повторить после ошибки) и отправить поставщику."""
+    return await _order_action(db, order_id, lambda o: orders_service.approve(db, o))
+
+
+@router.post("/orders/{order_id}/reject")
+async def reject_order(
+    order_id: uuid.UUID, body: RejectIn, _: AdminUser, db: DbSession
+) -> AdminOrderOut:
+    """Отклонить заказ: деньги нужно вернуть клиенту (пока вручную)."""
+    return await _order_action(db, order_id, lambda o: orders_service.reject(db, o, body.reason))
+
+
+@router.post("/orders/{order_id}/status")
+async def order_status(
+    order_id: uuid.UUID, body: StatusIn, _: AdminUser, db: DbSession
+) -> AdminOrderOut:
+    return await _order_action(
+        db, order_id, lambda o: orders_service.set_status(db, o, body.status, body.note)
+    )

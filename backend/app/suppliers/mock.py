@@ -2,9 +2,10 @@
 Используется в разработке, пока нет ключа API, и в тестах."""
 
 import hashlib
+import itertools
 from decimal import Decimal
 
-from app.suppliers.base import BrandMatch, SupplierOffer
+from app.suppliers.base import BrandMatch, SupplierOffer, SupplierOrderLine, SupplierOrderResult
 
 _BRANDS = ["KNECHT", "MANN-FILTER", "BOSCH", "MAHLE"]
 
@@ -15,6 +16,11 @@ def _seed(*parts: str) -> int:
 
 class MockSupplier:
     name = "mock"
+    _order_ids = itertools.count(100001)
+    # для тестов: следующая попытка заказа завершится отказом
+    fail_next_order = False
+    # для тестов: множитель цены, чтобы имитировать подорожание
+    price_factor = 1.0
 
     async def search_brands(self, code: str) -> list[BrandMatch]:
         n = 1 + _seed(code) % 3
@@ -37,7 +43,9 @@ class MockSupplier:
                         brand=b,
                         code=c,
                         name=f"Фильтр масляный {b} {c}",
-                        price=Decimal(300 + s % 2700),
+                        price=(Decimal(300 + s % 2700) * Decimal(str(self.price_factor))).quantize(
+                            Decimal("0.01")
+                        ),
                         amount=1 + s % 20,
                         packing=1,
                         delivery_days_min=i * 2,
@@ -50,3 +58,11 @@ class MockSupplier:
                     )
                 )
         return offers
+
+    async def create_order(
+        self, lines: list[SupplierOrderLine], comment: str
+    ) -> SupplierOrderResult:
+        if MockSupplier.fail_next_order:
+            MockSupplier.fail_next_order = False
+            return SupplierOrderResult(False, None, "Тестовый отказ поставщика")
+        return SupplierOrderResult(True, f"MOCK-{next(self._order_ids)}", "Принят")

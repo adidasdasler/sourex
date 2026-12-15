@@ -7,7 +7,13 @@ from typing import Any
 
 import httpx
 
-from app.suppliers.base import BrandMatch, SupplierError, SupplierOffer
+from app.suppliers.base import (
+    BrandMatch,
+    SupplierError,
+    SupplierOffer,
+    SupplierOrderLine,
+    SupplierOrderResult,
+)
 
 log = logging.getLogger("sourex.autoeuro")
 
@@ -37,8 +43,11 @@ def _days_until(v: Any) -> int | None:
 class AutoEuroClient:
     name = "autoeuro"
 
-    def __init__(self, api_key: str, delivery_key: str, timeout: float = 15.0) -> None:
+    def __init__(
+        self, api_key: str, delivery_key: str, payer_key: str = "", timeout: float = 15.0
+    ) -> None:
         self._delivery_key = delivery_key
+        self._payer_key = payer_key
         self._http = httpx.AsyncClient(base_url=BASE_URL, headers={"key": api_key}, timeout=timeout)
 
     async def _call(self, action: str, params: dict[str, Any] | None = None) -> Any:
@@ -98,3 +107,24 @@ class AutoEuroClient:
                 )
             )
         return offers
+
+    async def create_order(
+        self, lines: list[SupplierOrderLine], comment: str
+    ) -> SupplierOrderResult:
+        params = {
+            "delivery_key": self._delivery_key,
+            "payer_key": self._payer_key,
+            "stock_items": [{"offer_key": ln.offer_key, "quantity": ln.quantity} for ln in lines],
+            "comment": comment[:250],
+            "wait_all_goods": 1,
+        }
+        data = await self._call("create_order", params)
+        row = data[0] if isinstance(data, list) and data else data
+        if not isinstance(row, dict):
+            return SupplierOrderResult(False, None, "Пустой ответ АвтоЕвро")
+        ok = bool(row.get("result")) and row.get("order_id") is not None
+        return SupplierOrderResult(
+            ok=ok,
+            order_id=str(row["order_id"]) if row.get("order_id") is not None else None,
+            message=str(row.get("result_description") or ""),
+        )

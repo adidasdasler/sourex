@@ -12,7 +12,9 @@ def get_supplier() -> SupplierClient:
         if s.autoeuro_api_key:
             from app.suppliers.autoeuro import AutoEuroClient
 
-            _client = AutoEuroClient(s.autoeuro_api_key, s.autoeuro_delivery_key)
+            _client = AutoEuroClient(
+                s.autoeuro_api_key, s.autoeuro_delivery_key, s.autoeuro_payer_key
+            )
         else:
             from app.suppliers.mock import MockSupplier
 

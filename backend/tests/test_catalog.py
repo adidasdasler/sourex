@@ -127,3 +127,23 @@ async def test_autoeuro_error():
     c._http = httpx.AsyncClient(base_url="https://x", transport=httpx.MockTransport(handler))
     with pytest.raises(SupplierError):
         await c.search_brands("OC90")
+
+
+async def test_autoeuro_create_order():
+    from app.suppliers.base import SupplierOrderLine
+
+    seen = {}
+
+    def handler(request):
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(
+            200,
+            json={"META": {}, "DATA": {"order_id": 777, "result": True, "result_description": ""}},
+        )
+
+    c = AutoEuroClient("KEY", "DLV", "PAYER")
+    c._http = httpx.AsyncClient(base_url="https://x", transport=httpx.MockTransport(handler))
+    res = await c.create_order([SupplierOrderLine("abc", 2)], "Sourex заказ №1001")
+    assert res.ok and res.order_id == "777"
+    assert seen["body"]["payer_key"] == "PAYER"
+    assert seen["body"]["stock_items"] == [{"offer_key": "abc", "quantity": 2}]

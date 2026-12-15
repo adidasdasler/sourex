@@ -36,6 +36,19 @@ class SupplierOffer:
     warehouse: str
 
 
+@dataclass(frozen=True, slots=True)
+class SupplierOrderLine:
+    offer_key: str
+    quantity: int
+
+
+@dataclass(frozen=True, slots=True)
+class SupplierOrderResult:
+    ok: bool
+    order_id: str | None
+    message: str
+
+
 class SupplierClient(Protocol):
     name: str
 
@@ -44,3 +57,7 @@ class SupplierClient(Protocol):
     async def search_offers(
         self, brand: str, code: str, with_crosses: bool = True
     ) -> list[SupplierOffer]: ...
+
+    async def create_order(
+        self, lines: list[SupplierOrderLine], comment: str
+    ) -> SupplierOrderResult: ...

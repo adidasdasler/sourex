@@ -6,7 +6,7 @@ from decimal import ROUND_CEILING, Decimal
 
 from redis.asyncio import Redis
 
-from app.catalog.normalize import normalize_code
+from app.catalog.normalize import normalize_code  # noqa: F401  реэкспорт
 from app.core.config import get_settings
 from app.suppliers.base import BrandMatch, SupplierClient, SupplierError, SupplierOffer
 
@@ -53,6 +53,10 @@ def _offer_from_json(d: dict) -> SupplierOffer:
     return SupplierOffer(**{**d, "price": Decimal(d["price"])})
 
 
+def normalize_brand(brand: str) -> str:
+    return brand.strip().upper()
+
+
 async def search_offers(
     redis: Redis,
     supplier: SupplierClient,
@@ -63,7 +67,7 @@ async def search_offers(
 ) -> list[SupplierOffer]:
     """Предложения по артикулу. fresh=True идёт мимо кэша (перед оплатой заказа)."""
     code = normalize_code(code)
-    brand = brand.strip().upper()
+    brand = normalize_brand(brand)
     key = f"cache:{supplier.name}:offers:{brand}:{code}:{int(with_crosses)}"
     if not fresh and (cached := await redis.get(key)):
         return [_offer_from_json(d) for d in json.loads(cached)]

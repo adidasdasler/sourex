@@ -26,6 +26,7 @@ class Payment(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     purpose: Mapped[str] = mapped_column(String(32))  # subscription; позже order
     tariff_code: Mapped[str | None] = mapped_column(ForeignKey("tariffs.code"))
+    order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id"), index=True)
     amount: Mapped[int] = mapped_column(Integer)  # ₽
     status: Mapped[str] = mapped_column(String(16), default="pending")  # pending/succeeded/canceled
     provider: Mapped[str] = mapped_column(String(32))

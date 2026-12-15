@@ -8,7 +8,9 @@ from app.auth import router as auth
 from app.billing import router as billing
 from app.catalog import router as catalog
 from app.core.config import get_settings
+from app.delivery import router as delivery
 from app.garage import router as garage
+from app.orders import router as orders
 
 
 def create_app() -> FastAPI:
@@ -26,6 +28,8 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router, prefix="/api")
     app.include_router(billing.router, prefix="/api")
     app.include_router(garage.router, prefix="/api")
+    app.include_router(orders.router, prefix="/api")
+    app.include_router(delivery.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
     return app
 

@@ -21,23 +21,49 @@ async def active_until(db: AsyncSession, user_id: uuid.UUID) -> datetime | None:
     return ends if ends and ends > now() else None
 
 
-async def start_checkout(
-    db: AsyncSession, provider: PaymentProvider, user: User, tariff: Tariff, return_url: str
+async def create_payment(
+    db: AsyncSession,
+    provider: PaymentProvider,
+    *,
+    user_id: uuid.UUID,
+    purpose: str,
+    amount: int,
+    description: str,
+    return_url: str,
+    tariff_code: str | None = None,
+    order_id: uuid.UUID | None = None,
 ) -> Payment:
     payment = Payment(
         id=uuid.uuid4(),
-        user_id=user.id,
-        purpose="subscription",
-        tariff_code=tariff.code,
-        amount=tariff.price,
+        user_id=user_id,
+        purpose=purpose,
+        tariff_code=tariff_code,
+        order_id=order_id,
+        amount=amount,
         provider=provider.name,
     )
     db.add(payment)
-    created = await provider.create(payment, f"Подписка Sourex: {tariff.title}", return_url)
+    await db.flush()
+    created = await provider.create(payment, description, return_url)
     payment.provider_payment_id = created.provider_payment_id
     payment.confirmation_url = created.confirmation_url
     await db.commit()
     return payment
+
+
+async def start_checkout(
+    db: AsyncSession, provider: PaymentProvider, user: User, tariff: Tariff, return_url: str
+) -> Payment:
+    return await create_payment(
+        db,
+        provider,
+        user_id=user.id,
+        purpose="subscription",
+        amount=tariff.price,
+        description=f"Подписка Sourex: {tariff.title}",
+        return_url=return_url,
+        tariff_code=tariff.code,
+    )
 
 
 async def mark_succeeded(db: AsyncSession, payment_id: uuid.UUID) -> Subscription | None:
@@ -61,6 +87,10 @@ async def mark_succeeded(db: AsyncSession, payment_id: uuid.UUID) -> Subscriptio
         )
         db.add(sub)
     await db.commit()
+    if payment.purpose == "order" and payment.order_id:
+        from app.orders.service import on_paid  # избегаем циклического импорта
+
+        await on_paid(db, payment.order_id)
     return sub
 
 
