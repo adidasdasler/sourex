@@ -8,6 +8,16 @@ interface Offer {
 
 const route = useRoute()
 const { user } = useAuth()
+const { add } = useCart()
+const added = ref<Record<string, string>>({})
+async function toCart(o: Offer) {
+  try {
+    await add({ brand: brand.value, code: code.value, offer_key: o.offer_key }, o.packing)
+    added.value = { ...added.value, [o.offer_key]: 'В корзине' }
+  } catch (e: any) {
+    added.value = { ...added.value, [o.offer_key]: e.message }
+  }
+}
 const code = computed(() => (route.query.code as string) || '')
 const brand = computed(() => (route.query.brand as string) || '')
 
@@ -103,6 +113,10 @@ function days(o: Offer) {
                 <span>{{ o.warehouse }}</span><span>{{ o.amount }} шт.</span><span>{{ days(o) }}</span>
                 <span v-if="o.returnable" class="badge badge-good">Возврат</span>
               </div>
+              <div v-if="pricesVisible" class="row">
+                <button class="btn btn-sm" @click="toCart(o)">В корзину</button>
+                <span class="small muted">{{ added[o.offer_key] }}</span>
+              </div>
             </div>
           </div>
           <div class="table-wrap desk">
@@ -110,7 +124,7 @@ function days(o: Offer) {
               <thead>
                 <tr>
                   <th>Бренд / артикул</th><th>Название</th><th>Склад</th>
-                  <th class="num">Наличие</th><th class="num">Срок</th><th>Возврат</th><th class="num">Цена</th>
+                  <th class="num">Наличие</th><th class="num">Срок</th><th>Возврат</th><th class="num">Цена</th><th v-if="pricesVisible"></th>
                 </tr>
               </thead>
               <tbody>
@@ -124,6 +138,11 @@ function days(o: Offer) {
                   <td class="num">
                     <b v-if="o.price">{{ rub(o.price) }}</b>
                     <span v-else class="price-hidden" aria-label="Цена скрыта">0 000 ₽</span>
+                  </td>
+                  <td v-if="pricesVisible" class="num">
+                    <NuxtLink v-if="added[o.offer_key] === 'В корзине'" to="/cart" class="btn btn-ghost btn-sm">В корзине</NuxtLink>
+                    <button v-else class="btn btn-sm" :title="added[o.offer_key]" @click="toCart(o)">В корзину</button>
+                    <div v-if="added[o.offer_key] && added[o.offer_key] !== 'В корзине'" class="error small">{{ added[o.offer_key] }}</div>
                   </td>
                 </tr>
               </tbody>

@@ -3,8 +3,23 @@ definePageMeta({ middleware: 'auth' })
 
 const { user, sub, refresh } = useAuth()
 const route = useRoute()
-const tab = ref((route.query.tab as string) || 'subscription')
+const tab = ref((route.query.tab as string) || 'orders')
 watch(tab, (t) => navigateTo({ query: { tab: t } }, { replace: true }))
+
+import type { Order } from '~/components/OrderView.vue'
+const orders = ref<Order[]>([])
+const orderError = ref('')
+async function loadOrders() { orders.value = await api<Order[]>('/orders') }
+watch(tab, (t) => t === 'orders' && loadOrders(), { immediate: true })
+async function cancelOrder(o: Order) {
+  if (!window.confirm(`Отменить заказ №${o.number}?`)) return
+  orderError.value = ''
+  try { await api(`/orders/${o.id}/cancel`, { method: 'POST' }); await loadOrders() } catch (e: any) { orderError.value = e.message }
+}
+async function pay(o: Order) {
+  await payByUrl(o.payment_url!, '/cabinet?tab=orders')
+  await loadOrders()
+}
 
 const profile = reactive({ name: user.value?.name || '', phone: user.value?.phone || '' })
 const saved = ref(false)
@@ -27,12 +42,24 @@ async function save() {
   <div class="container section stack">
     <h1>Кабинет</h1>
     <div class="tabs">
-      <button v-for="[id, label] in [['subscription', 'Подписка'], ['garage', 'Гараж'], ['profile', 'Профиль']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">
+      <button v-for="[id, label] in [['orders', 'Заказы'], ['subscription', 'Подписка'], ['garage', 'Гараж'], ['profile', 'Профиль']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">
         {{ label }}
       </button>
     </div>
 
-    <div v-if="tab === 'subscription'" class="card stack">
+    <div v-if="tab === 'orders'" class="stack">
+      <p v-if="orderError" class="error">{{ orderError }}</p>
+      <div v-if="!orders.length" class="card stack">
+        <p>Заказов пока нет.</p>
+        <div><NuxtLink to="/search" class="btn">Найти запчасти</NuxtLink></div>
+      </div>
+      <OrderView v-for="o in orders" :key="o.id" :order="o">
+        <button v-if="o.payment_url" class="btn btn-sm" @click="pay(o)">Оплатить {{ rub(o.total) }}</button>
+        <button v-if="['awaiting_payment', 'review'].includes(o.status)" class="btn btn-ghost btn-sm" @click="cancelOrder(o)">Отменить</button>
+      </OrderView>
+    </div>
+
+    <div v-else-if="tab === 'subscription'" class="card stack">
       <template v-if="sub?.active">
         <div><span class="badge badge-good">Активна</span></div>
         <p>Оптовые цены открыты до <b>{{ date(sub.active_until) }}</b>.</p>

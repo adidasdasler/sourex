@@ -75,11 +75,19 @@ async def stats(_: AdminUser, db: DbSession, redis: RedisDep) -> dict:
             Subscription.starts_at <= now, Subscription.ends_at > now
         )
     )
-    revenue_month = await db.scalar(
-        select(func.coalesce(func.sum(Payment.amount), 0)).where(
-            Payment.status == "succeeded", Payment.paid_at >= month_start
+
+    async def paid_sum(purpose: str) -> int:
+        total = await db.scalar(
+            select(func.coalesce(func.sum(Payment.amount), 0)).where(
+                Payment.status == "succeeded",
+                Payment.paid_at >= month_start,
+                Payment.purpose == purpose,
+            )
         )
-    )
+        return int(total)
+
+    revenue_month = await paid_sum("subscription")
+    orders_month = await paid_sum("order")
     supplier = get_supplier().name
     requests_today = await redis.get(f"supplier:{supplier}:requests:{now:%Y%m%d}")
     to_review = await db.scalar(
@@ -91,7 +99,8 @@ async def stats(_: AdminUser, db: DbSession, redis: RedisDep) -> dict:
         "users": await db.scalar(select(func.count()).select_from(User)),
         "orders_need_attention": to_review,
         "active_subscribers": active_subs,
-        "revenue_month": int(revenue_month),
+        "revenue_month": revenue_month,  # подписки
+        "orders_turnover_month": orders_month,  # оплаченные заказы (оборот, не доход)
         "supplier": supplier,
         "supplier_requests_today": int(requests_today or 0),
     }

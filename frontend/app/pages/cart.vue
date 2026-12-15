@@ -1,0 +1,120 @@
+<script setup lang="ts">
+definePageMeta({ middleware: 'auth' })
+
+interface Point { id: string; city: string; address: string; hours: string }
+const { user } = useAuth()
+const { cart, refresh, setQty } = useCart()
+const delivery = ref<{ title: string; price: number | null; points: Point[] }>({ title: '', price: null, points: [] })
+const city = ref('')
+const form = reactive({ point_id: '', recipient_name: user.value?.name || '', recipient_phone: user.value?.phone || '', comment: '' })
+const error = ref('')
+const changes = ref<{ name: string; change: string; old?: number; new?: number }[]>([])
+const busy = ref(false)
+
+async function loadPoints() {
+  delivery.value = await api('/delivery/points', { query: { city: city.value } })
+  if (!delivery.value.points.some((p) => p.id === form.point_id)) form.point_id = delivery.value.points[0]?.id || ''
+}
+onMounted(() => Promise.all([refresh(), loadPoints()]))
+
+const total = computed(() => cart.value.subtotal + (delivery.value.price || 0))
+
+async function checkout() {
+  error.value = ''
+  changes.value = []
+  busy.value = true
+  try {
+    const r = await api<{ confirmation_url: string; number: number }>('/orders/checkout', {
+      method: 'POST',
+      body: { ...form, comment: form.comment || null },
+    })
+    await refresh()
+    await payByUrl(r.confirmation_url, '/cabinet?tab=orders')
+  } catch (e: any) {
+    error.value = e.message
+    if (e.status === 409) {
+      await refresh()
+      changes.value = (e as any).details || []
+    }
+  } finally {
+    busy.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="container section stack">
+    <h1>Корзина</h1>
+    <div v-if="!cart.items.length" class="card stack">
+      <p>Корзина пуста.</p>
+      <div><NuxtLink to="/search" class="btn">Найти запчасти</NuxtLink></div>
+    </div>
+
+    <div v-else class="layout">
+      <div class="stack">
+        <div v-for="i in cart.items" :key="i.id" class="card item">
+          <div class="grow">
+            <b>{{ i.brand }} {{ i.code }}</b>
+            <div>{{ i.name }}</div>
+            <div class="muted small">
+              {{ rub(i.price) }} за шт.
+              <span v-if="i.delivery_days_max != null"> · до {{ i.delivery_days_max }} дн. до отгрузки</span>
+              <span v-if="!i.returnable"> · без возврата</span>
+            </div>
+          </div>
+          <div class="qty">
+            <button class="btn btn-ghost btn-sm" aria-label="Меньше" @click="setQty(i.id, i.qty - i.packing)">−</button>
+            <b>{{ i.qty }}</b>
+            <button class="btn btn-ghost btn-sm" aria-label="Больше" @click="setQty(i.id, i.qty + i.packing)">+</button>
+          </div>
+          <b class="sum">{{ rub(i.sum) }}</b>
+        </div>
+      </div>
+
+      <form class="card stack side" @submit.prevent="checkout">
+        <h3>Получение</h3>
+        <label class="field">Город
+          <select v-model="city" class="input" @change="loadPoints">
+            <option value="">Все</option><option>Москва</option><option>Пермь</option>
+          </select>
+        </label>
+        <label class="field">{{ delivery.title || 'Пункт выдачи' }}
+          <select v-model="form.point_id" class="input" required>
+            <option v-for="p in delivery.points" :key="p.id" :value="p.id">{{ p.city }}, {{ p.address }}</option>
+          </select>
+        </label>
+        <label class="field">Получатель<input v-model="form.recipient_name" class="input" required minlength="2" /></label>
+        <label class="field">Телефон<input v-model="form.recipient_phone" class="input" required placeholder="+79991234567" pattern="\+7\d{10}" /></label>
+        <label class="field">Комментарий<input v-model="form.comment" class="input" maxlength="500" /></label>
+        <div class="lines">
+          <div class="row"><span class="grow">Товары</span><span>{{ rub(cart.subtotal) }}</span></div>
+          <div class="row"><span class="grow">Доставка</span><span>{{ rub(delivery.price) }}</span></div>
+          <div class="row tot"><span class="grow">Итого</span><span>{{ rub(total) }}</span></div>
+        </div>
+        <div v-if="changes.length" class="card warn">
+          <b>Пока вы выбирали, у поставщика изменилось:</b>
+          <div v-for="c in changes" :key="c.name">
+            {{ c.name }}: <span v-if="c.change === 'price'">цена {{ rub(c.old) }} → {{ rub(c.new) }}</span><span v-else>нет в нужном количестве</span>
+          </div>
+          <div class="muted small">Корзина обновлена. Проверьте и оформите ещё раз.</div>
+        </div>
+        <p v-else-if="error" class="error">{{ error }}</p>
+        <button class="btn" :disabled="busy || !form.point_id">{{ busy ? 'Проверяем цены…' : 'Оформить и оплатить' }}</button>
+        <p class="muted small">Перед оплатой мы ещё раз проверим цену и наличие у поставщика.</p>
+      </form>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.item { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.qty { display: flex; align-items: center; gap: 10px; }
+.sum { min-width: 100px; text-align: right; }
+.small { font-size: 14px; }
+.lines { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.tot { font-weight: 800; font-size: 20px; }
+.warn { background: var(--rec); border-color: #f0d3c4; padding: 14px; }
+p { margin: 0; }
+</style>

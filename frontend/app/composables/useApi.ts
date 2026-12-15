@@ -1,6 +1,7 @@
 export interface ApiError {
   status: number
   message: string
+  details?: any[]
 }
 
 /** Запрос к API бэкенда. Cookie сессии уходит автоматически (тот же домен). */
@@ -23,7 +24,7 @@ export async function api<T>(
     else if (detail?.message) message = detail.message
     else if (Array.isArray(detail) && detail[0]?.msg) message = detail[0].msg.replace(/^Value error, /, '')
     else if (status === 0) message = 'Нет связи с сервером'
-    throw { status, message } as ApiError
+    throw { status, message, details: detail?.details } as ApiError
   }
 }
 
