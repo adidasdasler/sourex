@@ -25,6 +25,7 @@ class CartItemOut(BaseModel):
     qty: int
     packing: int
     price: int
+    retail_price: int
     sum: int
     returnable: bool
     delivery_days_max: int | None
@@ -33,6 +34,15 @@ class CartItemOut(BaseModel):
 class CartOut(BaseModel):
     items: list[CartItemOut]
     subtotal: int
+    savings: int  # сколько клиент экономит против розницы
+
+
+class SavingsOut(BaseModel):
+    saved: int
+    subscription_spent: int
+    net: int
+    orders: int
+    retail_markup_percent: float
 
 
 class CheckoutIn(BaseModel):
@@ -56,6 +66,7 @@ class OrderItemOut(BaseModel):
     name: str
     qty: int
     price: int
+    retail_price: int
     returnable: bool
     delivery_days_max: int | None
 
@@ -78,6 +89,7 @@ class OrderOut(BaseModel):
     service_fee: int
     delivery_price: int
     total: int
+    savings: int
     delivery_point: dict
     recipient_name: str
     recipient_phone: str
@@ -108,6 +120,7 @@ def order_out(order, cls=OrderOut, **extra) -> OrderOut:
         service_fee=order.service_fee,
         delivery_price=order.delivery_price,
         total=order.total,
+        savings=sum(max(i.retail_price - i.price, 0) * i.qty for i in order.items),
         delivery_point=order.delivery_point,
         recipient_name=order.recipient_name,
         recipient_phone=order.recipient_phone,

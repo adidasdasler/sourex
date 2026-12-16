@@ -121,6 +121,7 @@ def _fill(item: CartItem, offer: SupplierOffer) -> None:
     item.name = offer.name
     item.packing = offer.packing
     item.price = int(catalog.sell_price(offer.price))
+    item.retail_price = max(int(catalog.retail_price(offer.price)), item.price)
     item.purchase_price = offer.price
     item.returnable = offer.returnable
     item.rejects_percent = offer.rejects_percent
@@ -151,6 +152,38 @@ async def _fresh_offers(redis: Redis, keys: set[tuple[str, str]]) -> dict:
             redis, supplier, brand, code, fresh=True
         )
     return result
+
+
+# ---------- экономия ----------
+
+
+def savings_of(items) -> int:
+    return sum(max(i.retail_price - i.price, 0) * i.qty for i in items)
+
+
+async def total_savings(db: AsyncSession, user: User) -> dict:
+    from app.billing.models import Payment
+
+    orders = list(
+        await db.scalars(
+            select(Order).where(Order.user_id == user.id, Order.status.in_(PAID_STATUSES))
+        )
+    )
+    spent = await db.scalar(
+        select(func.coalesce(func.sum(Payment.amount), 0)).where(
+            Payment.user_id == user.id,
+            Payment.purpose == "subscription",
+            Payment.status == "succeeded",
+        )
+    )
+    saved = sum(savings_of(o.items) for o in orders)
+    return {
+        "saved": saved,
+        "subscription_spent": int(spent),
+        "net": saved - int(spent),
+        "orders": len(orders),
+        "retail_markup_percent": get_settings().retail_markup_percent,
+    }
 
 
 # ---------- оформление ----------
@@ -228,6 +261,7 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
                 name=i.name,
                 qty=i.qty,
                 price=i.price,
+                retail_price=i.retail_price,
                 purchase_price=i.purchase_price,
                 returnable=i.returnable,
                 rejects_percent=i.rejects_percent,

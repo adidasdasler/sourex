@@ -39,6 +39,9 @@ class CartItem(Base):
     qty: Mapped[int] = mapped_column(Integer)
     packing: Mapped[int] = mapped_column(Integer, default=1)
     price: Mapped[int] = mapped_column(Integer)  # цена для клиента за штуку, ₽
+    retail_price: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0"
+    )  # примерно в рознице, ₽
     purchase_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     returnable: Mapped[bool] = mapped_column(Boolean)
     rejects_percent: Mapped[float | None] = mapped_column(Float)
@@ -95,6 +98,7 @@ class OrderItem(Base):
     name: Mapped[str] = mapped_column(String(255))
     qty: Mapped[int] = mapped_column(Integer)
     price: Mapped[int] = mapped_column(Integer)
+    retail_price: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     purchase_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     returnable: Mapped[bool] = mapped_column(Boolean)
     rejects_percent: Mapped[float | None] = mapped_column(Float)

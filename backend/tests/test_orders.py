@@ -14,6 +14,7 @@ def reset_mock():
     yield
     MockSupplier.price_factor = 1.0
     MockSupplier.fail_next_order = False
+    MockSupplier.out_of_stock = False
 
 
 async def subscribe(client):

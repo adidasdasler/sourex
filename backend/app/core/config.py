@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     brands_cache_seconds: int = 86400
     # Наценка к закупочной цене для подписчиков, %. 0 = чистая оптовая цена.
     subscriber_markup_percent: float = 0.0
+    # Примерная наценка розничных магазинов к оптовой цене, %: для счётчика экономии
+    retail_markup_percent: float = 35.0
 
     # Заказы: правила ручной проверки
     review_first_order: bool = True
@@ -55,6 +57,13 @@ class Settings(BaseSettings):
     money_scheme: str = "resale"  # resale: продаёт ИП; позже direct / agent
     delivery_provider: str = "stub"  # stub: ПВЗ с фиксированной ценой; позже cdek / yandex
     stub_delivery_price: int = 350
+
+    # Фоновый обработчик и слежение за ценой
+    worker_interval_minutes: int = 30
+    watch_interval_hours: int = 12  # одну деталь проверяем не чаще
+    watch_daily_budget: int = 500  # запросов к поставщику в сутки на слежение
+    watch_stop_at_share: float = 0.7  # не проверять, если общий лимит израсходован на 70%
+    watch_min_drop_percent: float = 3.0  # о снижении цены меньше этого не пишем
 
     @property
     def cookie_secure(self) -> bool:

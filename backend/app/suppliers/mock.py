@@ -21,6 +21,8 @@ class MockSupplier:
     fail_next_order = False
     # для тестов: множитель цены, чтобы имитировать подорожание
     price_factor = 1.0
+    # для тестов: всё «закончилось»
+    out_of_stock = False
 
     async def search_brands(self, code: str) -> list[BrandMatch]:
         n = 1 + _seed(code) % 3
@@ -46,7 +48,7 @@ class MockSupplier:
                         price=(Decimal(300 + s % 2700) * Decimal(str(self.price_factor))).quantize(
                             Decimal("0.01")
                         ),
-                        amount=1 + s % 20,
+                        amount=0 if self.out_of_stock else 1 + s % 20,
                         packing=1,
                         delivery_days_min=i * 2,
                         delivery_days_max=i * 2 + 1,

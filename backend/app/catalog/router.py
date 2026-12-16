@@ -27,6 +27,7 @@ class OfferOut(BaseModel):
     code: str
     name: str
     price: Decimal | None  # None, если у пользователя нет подписки
+    retail_price: Decimal  # примерная цена в рознице, видна всем
     amount: int
     packing: int
     delivery_days_min: int | None
@@ -86,6 +87,7 @@ async def offers(
                 code=o.code,
                 name=o.name,
                 price=service.sell_price(o.price) if visible else None,
+                retail_price=service.retail_price(o.price),
                 amount=o.amount,
                 packing=o.packing,
                 delivery_days_min=o.delivery_days_min,

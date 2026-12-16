@@ -26,5 +26,14 @@ services:
       postgres: {condition: service_healthy}
       redis: {condition: service_started}
 
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      SOUREX_DATABASE_URL: postgresql+asyncpg://sourex:sourex@postgres:5432/sourex
+      SOUREX_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      api: {condition: service_started}
+
 volumes:
   pgdata:

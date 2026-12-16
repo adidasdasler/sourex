@@ -81,6 +81,12 @@ async def search_offers(
     return offers
 
 
+def retail_price(purchase: Decimal) -> Decimal:
+    """Примерная розничная цена в обычном магазине: для сравнения и счётчика экономии."""
+    markup = Decimal(str(get_settings().retail_markup_percent))
+    return (purchase * (1 + markup / 100)).quantize(Decimal("1"), rounding=ROUND_CEILING)
+
+
 def sell_price(purchase: Decimal) -> Decimal:
     """Цена для подписчика: закупка плюс наценка, округлённая вверх до рубля."""
     markup = Decimal(str(get_settings().subscriber_markup_percent))

@@ -19,6 +19,7 @@ from app.orders.schemas import (
     CheckoutIn,
     CheckoutOut,
     OrderOut,
+    SavingsOut,
     order_out,
 )
 from app.suppliers.base import SupplierError
@@ -44,13 +45,24 @@ async def _cart_out(db, user) -> CartOut:
             qty=i.qty,
             packing=i.packing,
             price=i.price,
+            retail_price=i.retail_price,
             sum=i.price * i.qty,
             returnable=i.returnable,
             delivery_days_max=i.delivery_days_max,
         )
         for i in items
     ]
-    return CartOut(items=out, subtotal=sum(i.sum for i in out))
+    return CartOut(
+        items=out,
+        subtotal=sum(i.sum for i in out),
+        savings=service.savings_of(items),
+    )
+
+
+@router.get("/savings")
+async def savings(user: CurrentUser, db: DbSession) -> SavingsOut:
+    """Сколько клиент сэкономил за всё время против розничных цен."""
+    return SavingsOut(**await service.total_savings(db, user))
 
 
 @router.get("/cart")
