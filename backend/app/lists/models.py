@@ -55,4 +55,10 @@ class Estimate(Base):
     note: Mapped[str | None] = mapped_column(String(1000))
     # [{brand, code, search_brand, search_code, offer_key, name, qty, price, retail_price}]
     items: Mapped[list] = mapped_column(JSON)
+    # смета автосервиса для своего клиента: цены с наценкой сервиса, опт не показываем
+    markup_percent: Mapped[int | None] = mapped_column(Integer)
+    company: Mapped[str | None] = mapped_column(String(120))
+    client_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("business_clients.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

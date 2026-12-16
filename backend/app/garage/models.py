@@ -22,6 +22,10 @@ class Vehicle(Base):
     title: Mapped[str | None] = mapped_column(String(120))  # «Моя Октавия»
     comment: Mapped[str | None] = mapped_column(String(500))
     mileage_km: Mapped[int | None] = mapped_column(Integer)
+    # бизнес-тариф: чья это машина (клиент сервиса или водитель)
+    client_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("business_clients.id", ondelete="SET NULL"), index=True
+    )
     mileage_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

@@ -195,6 +195,10 @@ async def mark_succeeded(db: AsyncSession, payment_id: uuid.UUID) -> Subscriptio
         from app.orders.service import on_paid  # избегаем циклического импорта
 
         await on_paid(db, payment.order_id)
+    if payment.purpose == "selection":
+        from app.selection.router import on_paid as selection_paid
+
+        await selection_paid(db, payment.id)
     return sub
 
 

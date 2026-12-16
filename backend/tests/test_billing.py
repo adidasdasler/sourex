@@ -25,6 +25,8 @@ async def test_tariffs_list(client):
         ("3m", 1390),
         ("6m", 2690),
         ("12m", 4990),
+        ("biz1m", 1490),
+        ("biz12m", 14900),
     ]
 
 

@@ -119,6 +119,7 @@ async def checkout(
         recipient_name=body.recipient_name,
         recipient_phone=body.recipient_phone,
         comment=body.comment,
+        vehicle_id=body.vehicle_id,
     )
     try:
         order = await service.checkout(db, redis, user, data)

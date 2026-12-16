@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.auth.deps import CurrentUser, OptionalUser
+from app.business.models import BusinessProfile
+from app.business.service import client_belongs, has_business, with_markup
 from app.catalog.access import can_see_prices
 from app.catalog.normalize import normalize_code
 from app.core.deps import DbSession, RedisDep
@@ -179,6 +181,10 @@ async def list_to_cart(
 class EstimateIn(BaseModel):
     title: str = Field(default="Смета", min_length=1, max_length=120)
     note: str | None = Field(default=None, max_length=1000)
+    # бизнес-тариф: смета для своего клиента с наценкой сервиса
+    for_client: bool = False
+    client_id: uuid.UUID | None = None
+    markup_percent: int | None = Field(default=None, ge=0, le=300)
 
 
 class EstimateItemOut(BaseModel):
@@ -188,6 +194,7 @@ class EstimateItemOut(BaseModel):
     qty: int
     price: int | None  # оптовая цена — только подписчикам
     retail_price: int
+    client_price: int | None = None  # смета сервиса: цена для клиента
 
 
 class EstimateOut(BaseModel):
@@ -201,6 +208,10 @@ class EstimateOut(BaseModel):
     retail_total: int
     prices_visible: bool
     is_mine: bool
+    business: bool = False  # смета автосервиса для клиента
+    company: str | None = None
+    client_total: int | None = None
+    client_name: str | None = None
 
 
 def _author_name(user) -> str:
@@ -211,6 +222,9 @@ async def _estimate_out(db, est: Estimate, viewer) -> EstimateOut:
     from app.auth.models import User
 
     author = await db.get(User, est.author_id)
+    mine = bool(viewer and viewer.id == est.author_id)
+    if est.markup_percent is not None:
+        return await _business_estimate_out(db, est, author, mine)
     visible = await can_see_prices(db, viewer)
     return EstimateOut(
         token=est.token,
@@ -243,11 +257,29 @@ async def create_estimate(body: EstimateIn, user: CurrentUser, db: DbSession) ->
     items = await orders.cart(db, user)
     if not items:
         raise HTTPException(400, "Корзина пуста")
+    markup = company = client_id = None
+    if body.for_client:
+        if not await has_business(db, user):
+            raise HTTPException(403, "Сметы для клиентов — на бизнес-тарифе")
+        profile = await db.get(BusinessProfile, user.id)
+        markup = (
+            body.markup_percent
+            if body.markup_percent is not None
+            else (profile.markup_percent if profile else 20)
+        )
+        company = profile.company_name if profile else None
+        if body.client_id:
+            if not await client_belongs(db, user.id, body.client_id):
+                raise HTTPException(404, "Клиент не найден")
+            client_id = body.client_id
     est = Estimate(
         token=secrets.token_urlsafe(9),
         author_id=user.id,
         title=body.title,
         note=body.note,
+        markup_percent=markup,
+        company=company,
+        client_id=client_id,
         items=[
             {
                 "brand": i.brand,
@@ -274,6 +306,44 @@ async def my_estimates(user: CurrentUser, db: DbSession) -> list[EstimateOut]:
         select(Estimate).where(Estimate.author_id == user.id).order_by(Estimate.created_at.desc())
     )
     return [await _estimate_out(db, e, user) for e in rows]
+
+
+async def _business_estimate_out(db, est: Estimate, author, mine: bool) -> EstimateOut:
+    """Клиент сервиса видит только итоговые цены сервиса, сам сервис — ещё опт и свою маржу."""
+    from app.business.models import Client
+
+    m = est.markup_percent or 0
+    items = []
+    for i in est.items:
+        cp = with_markup(i["price"], m)
+        items.append(
+            EstimateItemOut(
+                brand=i["brand"],
+                code=i["code"],
+                name=i["name"],
+                qty=i["qty"],
+                price=i["price"] if mine else None,
+                retail_price=i["retail_price"] if mine else cp,
+                client_price=cp,
+            )
+        )
+    client = await db.get(Client, est.client_id) if est.client_id and mine else None
+    return EstimateOut(
+        token=est.token,
+        title=est.title,
+        note=est.note,
+        author=est.company or (_author_name(author) if author else ""),
+        created_at=est.created_at,
+        items=items,
+        total=sum(i["price"] * i["qty"] for i in est.items) if mine else None,
+        retail_total=sum(i.retail_price * i.qty for i in items),
+        prices_visible=mine,
+        is_mine=mine,
+        business=True,
+        company=est.company,
+        client_total=sum((i.client_price or 0) * i.qty for i in items),
+        client_name=client.name if client else None,
+    )
 
 
 async def _by_token(db, token: str) -> Estimate:

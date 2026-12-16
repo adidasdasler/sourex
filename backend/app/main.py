@@ -6,6 +6,9 @@ from app.admin import router as admin
 from app.api import health
 from app.auth import router as auth
 from app.billing import router as billing
+from app.business import router as business
+from app.calculator import router as calculator
+from app.selection import router as selection
 from app.catalog import router as catalog
 from app.core.config import get_settings
 from app.delivery import router as delivery
@@ -41,6 +44,9 @@ def create_app() -> FastAPI:
     app.include_router(lists.router, prefix="/api")
     app.include_router(reviews.router, prefix="/api")
     app.include_router(recognition.router, prefix="/api")
+    app.include_router(business.router, prefix="/api")
+    app.include_router(calculator.router, prefix="/api")
+    app.include_router(selection.router, prefix="/api")
     app.include_router(notifications.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
     return app

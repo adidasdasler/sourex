@@ -51,6 +51,7 @@ class CheckoutIn(BaseModel):
     recipient_name: str = Field(min_length=2, max_length=120)
     recipient_phone: str = Field(pattern=r"^\+7\d{10}$")
     comment: str | None = Field(default=None, max_length=500)
+    vehicle_id: uuid.UUID | None = None
     return_url: str = "/cabinet?tab=orders"
 
 
@@ -102,6 +103,7 @@ class OrderOut(BaseModel):
     items: list[OrderItemOut]
     events: list[OrderEventOut]
     payment_url: str | None = None
+    vehicle_id: uuid.UUID | None = None
 
 
 class AdminOrderOut(OrderOut):
@@ -130,6 +132,7 @@ def order_out(order, cls=OrderOut, **extra) -> OrderOut:
         comment=order.comment,
         created_at=order.created_at,
         paid_at=order.paid_at,
+        vehicle_id=order.vehicle_id,
         items=[OrderItemOut.model_validate(i) for i in order.items],
         events=[
             OrderEventOut(

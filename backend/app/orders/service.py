@@ -23,6 +23,7 @@ from app.catalog import service as catalog
 from app.core.config import get_settings
 from app.core.redis import redis_client
 from app.delivery.providers import get_delivery
+from app.garage.models import Vehicle
 from app.orders.models import CartItem, Order, OrderEvent, OrderItem
 from app.orders.money import get_money_scheme
 from app.reliability.service import eta_date
@@ -248,6 +249,7 @@ class CheckoutData:
     recipient_name: str
     recipient_phone: str
     comment: str | None = None
+    vehicle_id: uuid.UUID | None = None
 
 
 async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutData) -> Order:
@@ -256,6 +258,10 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
     items = await cart(db, user)
     if not items:
         raise OrderError("Корзина пуста", "empty")
+    if data.vehicle_id is not None:
+        v = await db.get(Vehicle, data.vehicle_id)
+        if v is None or v.user_id != user.id:
+            raise OrderError("Машина не найдена", "bad_vehicle")
     delivery = get_delivery()
     try:
         quote = await delivery.quote(data.point_id)
@@ -302,6 +308,7 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
         recipient_name=data.recipient_name,
         recipient_phone=data.recipient_phone,
         comment=data.comment,
+        vehicle_id=data.vehicle_id,
         review_reasons=[],
         items=[
             OrderItem(

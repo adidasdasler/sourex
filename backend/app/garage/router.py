@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 
 from app.auth.deps import CurrentUser
+from app.business.service import MAX_VEHICLES_BUSINESS, client_belongs, has_business
 from app.catalog.access import can_see_prices
 from app.catalog.normalize import normalize_code
 from app.core.deps import DbSession, RedisDep
@@ -35,6 +36,7 @@ class VehicleIn(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     comment: str | None = Field(default=None, max_length=500)
     mileage_km: int | None = Field(default=None, ge=0, le=3_000_000)
+    client_id: uuid.UUID | None = None
 
     @field_validator("vin")
     @classmethod
@@ -73,8 +75,10 @@ async def list_vehicles(user: CurrentUser, db: DbSession) -> list[VehicleOut]:
 @router.post("/garage", status_code=201)
 async def add_vehicle(body: VehicleIn, user: CurrentUser, db: DbSession) -> VehicleOut:
     count = await db.scalar(select(func.count()).where(Vehicle.user_id == user.id))
-    if count >= MAX_VEHICLES:
-        raise HTTPException(409, f"В гараже не больше {MAX_VEHICLES} машин")
+    limit = MAX_VEHICLES_BUSINESS if await has_business(db, user) else MAX_VEHICLES
+    if count >= limit:
+        raise HTTPException(409, f"В гараже не больше {limit} машин")
+    await _check_client(db, user, body.client_id)
     data = body.model_dump()
     if body.vin and not (body.make and body.year):
         info = await get_vin_decoder().decode(body.vin)
@@ -92,6 +96,11 @@ async def add_vehicle(body: VehicleIn, user: CurrentUser, db: DbSession) -> Vehi
     return VehicleOut.model_validate(v)
 
 
+async def _check_client(db, user, client_id: uuid.UUID | None) -> None:
+    if client_id is not None and not await client_belongs(db, user.id, client_id):
+        raise HTTPException(404, "Клиент не найден")
+
+
 async def _own(db: DbSession, user: CurrentUser, vehicle_id: uuid.UUID) -> Vehicle:
     v = await db.get(Vehicle, vehicle_id)
     if v is None or v.user_id != user.id:
@@ -105,6 +114,7 @@ async def update_vehicle(
 ) -> VehicleOut:
     v = await _own(db, user, vehicle_id)
     changes = body.model_dump(exclude_unset=True)
+    await _check_client(db, user, changes.get("client_id"))
     for k, val in changes.items():
         setattr(v, k, val)
     if "mileage_km" in changes:

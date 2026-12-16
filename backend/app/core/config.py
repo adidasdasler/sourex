@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     subscriber_markup_percent: float = 0.0
     # Примерная наценка розничных магазинов к оптовой цене, %: для счётчика экономии
     retail_markup_percent: float = 30.0
+    # подбор под ключ: цена для тех, у кого нет годового или бизнес-тарифа (предварительно)
+    selection_price: int = 290
 
     # Заказы: правила ручной проверки
     review_first_order: bool = True
