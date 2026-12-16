@@ -9,6 +9,11 @@ from app.billing.models import (  # noqa: F401
     Tariff,
 )
 from app.business.models import BusinessProfile, Client  # noqa: F401
+from app.clubs.models import (
+    ClubPost,  # noqa: F401
+    GroupBuy,  # noqa: F401
+    GroupBuyJoin,  # noqa: F401
+)
 from app.core.db import Base  # noqa: F401
 from app.garage.models import ServiceTask, Vehicle  # noqa: F401
 from app.gifts.models import GiftCertificate  # noqa: F401
