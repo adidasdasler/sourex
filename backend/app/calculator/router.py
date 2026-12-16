@@ -6,9 +6,9 @@
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
+from app.billing.models import Tariff
 from app.core.config import get_settings
 from app.core.deps import DbSession
-from app.billing.models import Tariff
 
 router = APIRouter(prefix="/calculator", tags=["calculator"])
 

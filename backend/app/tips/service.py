@@ -22,6 +22,7 @@ class Tip:
     body: str
     # для подсказок про конкретную машину: вернуть текст или None, если не подходит
     for_vehicle: Callable[[Vehicle, date], str | None] | None = None
+    link: str | None = None  # куда вести: например, запись на шиномонтаж
 
 
 def _older_than(years: int) -> Callable[[Vehicle, date], str | None]:
@@ -42,6 +43,7 @@ TIPS = [
         "Пора на зимнюю резину",
         "Переобуваться стоит, когда днём стабильно ниже +5 °C. Проверьте глубину протектора "
         "зимних шин: для зимы нужно не меньше 4 мм.",
+        link="/services?kind=tires",
     ),
     Tip(
         "winter_washer",
@@ -66,6 +68,7 @@ TIPS = [
         (5, 10),
         "Пора на летнюю резину",
         "Меняйте, когда днём стабильно выше +7 °C и ночные заморозки прошли.",
+        link="/services?kind=tires",
     ),
     Tip(
         "summer_ac",

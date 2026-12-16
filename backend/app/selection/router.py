@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import AdminUser, CurrentUser
 from app.auth.models import User
 from app.billing.models import Subscription, Tariff
+from app.billing.providers import get_provider
 from app.billing.service import create_payment
 from app.business.service import has_business
 from app.catalog import service as catalog
@@ -21,7 +22,6 @@ from app.core.deps import DbSession, RedisDep
 from app.garage.models import Vehicle
 from app.lists.models import Estimate
 from app.notifications.service import notify
-from app.billing.providers import get_provider
 from app.selection.models import STATUSES, SelectionRequest
 from app.suppliers.base import SupplierError
 from app.suppliers.registry import get_supplier
@@ -266,9 +266,7 @@ class CancelIn(BaseModel):
 
 
 @router.post("/admin/selection/{request_id}/cancel")
-async def cancel(
-    request_id: uuid.UUID, body: CancelIn, _: AdminUser, db: DbSession
-) -> RequestOut:
+async def cancel(request_id: uuid.UUID, body: CancelIn, _: AdminUser, db: DbSession) -> RequestOut:
     r = await _get(db, request_id)
     if r.status in ("done", "canceled"):
         raise HTTPException(409, "Заявка закрыта")

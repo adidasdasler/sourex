@@ -16,6 +16,7 @@ def _seed(*parts: str) -> int:
 
 class MockSupplier:
     name = "mock"
+    warehouses = ("Москва", "Партнёр")
     _order_ids = itertools.count(100001)
     # для тестов: следующая попытка заказа завершится отказом
     fail_next_order = False
@@ -37,11 +38,11 @@ class MockSupplier:
         offers = []
         for b, c, cross in targets:
             for i in range(2):
-                s = _seed(b, c, str(i))
+                s = _seed(self.name, b, c, str(i)) if self.name != "mock" else _seed(b, c, str(i))
                 offers.append(
                     SupplierOffer(
                         supplier=self.name,
-                        offer_key=f"mock-{b}-{c}-{i}",
+                        offer_key=f"{self.name}-{b}-{c}-{i}",
                         brand=b,
                         code=c,
                         name=f"Фильтр масляный {b} {c}",
@@ -56,7 +57,7 @@ class MockSupplier:
                         rejects_percent=float(s % 15),
                         is_cross=cross,
                         is_own_stock=i == 0,
-                        warehouse="Москва" if i == 0 else "Партнёр",
+                        warehouse=self.warehouses[i],
                     )
                 )
         return offers
@@ -67,4 +68,11 @@ class MockSupplier:
         if MockSupplier.fail_next_order:
             MockSupplier.fail_next_order = False
             return SupplierOrderResult(False, None, "Тестовый отказ поставщика")
-        return SupplierOrderResult(True, f"MOCK-{next(self._order_ids)}", "Принят")
+        return SupplierOrderResult(True, f"{self.name.upper()}-{next(self._order_ids)}", "Принят")
+
+
+class MockSupplierB(MockSupplier):
+    """Второй тестовый поставщик: проверяем поиск сразу у нескольких."""
+
+    name = "mock2"
+    warehouses = ("Пермь", "Екатеринбург")

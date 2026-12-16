@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     autoeuro_delivery_key: str = ""
     autoeuro_payer_key: str = ""
     autoeuro_daily_search_limit: int = 3000
+    # Поставщики для поиска. Пусто: АвтоЕвро, если есть ключ, иначе тестовые данные.
+    # Несколько: ищем у всех параллельно, например ["autoeuro", "shate"].
+    suppliers: list[str] = []
 
     # Каталог
     offers_cache_seconds: int = 900
@@ -71,6 +74,17 @@ class Settings(BaseSettings):
     watch_daily_budget: int = 500  # запросов к поставщику в сутки на слежение
     watch_stop_at_share: float = 0.7  # не проверять, если общий лимит израсходован на 70%
     watch_min_drop_percent: float = 3.0  # о снижении цены меньше этого не пишем
+
+    # Telegram-бот: без токена выключен
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""  # без @, для ссылки t.me/<имя>
+    telegram_webhook_secret: str = ""  # часть адреса вебхука, чтобы его не дёргали чужие
+    telegram_channel_id: str = ""  # канал с горячими ценами, например @sourex_prices
+
+    # Push-уведомления в браузере и в приложении (PWA): ключи VAPID, без них выключены
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:support@sourex.ru"
 
     @property
     def cookie_secure(self) -> bool:

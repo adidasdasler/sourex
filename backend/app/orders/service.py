@@ -28,7 +28,7 @@ from app.orders.models import CartItem, Order, OrderEvent, OrderItem
 from app.orders.money import get_money_scheme
 from app.reliability.service import eta_date
 from app.suppliers.base import SupplierError, SupplierOffer, SupplierOrderLine
-from app.suppliers.registry import get_supplier
+from app.suppliers.registry import get_supplier, get_supplier_by_name
 
 log = logging.getLogger("sourex.orders")
 
@@ -94,7 +94,7 @@ async def add_to_cart(
     item = await db.scalar(
         select(CartItem).where(
             CartItem.user_id == user.id,
-            CartItem.supplier == supplier.name,
+            CartItem.supplier == offer.supplier,
             CartItem.offer_key == offer_key,
         )
     )
@@ -104,7 +104,7 @@ async def add_to_cart(
     if item is None:
         item = CartItem(
             user_id=user.id,
-            supplier=supplier.name,
+            supplier=offer.supplier,
             offer_key=offer.offer_key,
             search_brand=catalog.normalize_brand(brand),
             search_code=catalog.normalize_code(code),
@@ -413,24 +413,48 @@ async def on_paid(db: AsyncSession, order_id: uuid.UUID) -> Order | None:
 
 
 async def place_with_supplier(db: AsyncSession, order: Order, by_admin: bool = False) -> Order:
-    supplier = get_supplier()
+    """Заказать у поставщиков. Если позиции от разных поставщиков, у каждого свой заказ.
+    При повторе после ошибки уже принятые части не заказываем второй раз."""
     lines_by_supplier: dict[str, list[SupplierOrderLine]] = defaultdict(list)
     for item in order.items:
         lines_by_supplier[item.supplier].append(SupplierOrderLine(item.offer_key, item.qty))
-    lines = lines_by_supplier.get(supplier.name, [])
-    try:
-        res = await supplier.create_order(lines, f"Sourex заказ №{order.number}")
-    except SupplierError as e:
-        _event(order, "supplier_error", str(e), by_admin)
-        await db.commit()
-        return order
-    if res.ok:
-        order.supplier_order_id = res.order_id
-        _event(order, "ordered", f"Заказ у поставщика №{res.order_id}", by_admin)
+    single = len(lines_by_supplier) == 1
+    done = _placed(order.supplier_order_id, single, next(iter(lines_by_supplier)))
+    errors = []
+    for name, lines in lines_by_supplier.items():
+        if name in done:
+            continue
+        try:
+            res = await get_supplier_by_name(name).create_order(
+                lines, f"Sourex заказ №{order.number}"
+            )
+        except (SupplierError, ValueError) as e:
+            errors.append(f"{name}: {e}" if not single else str(e))
+            continue
+        if res.ok:
+            done[name] = res.order_id or ""
+        else:
+            msg = res.message or "Поставщик не принял заказ"
+            errors.append(f"{name}: {msg}" if not single else msg)
+    if single:
+        order.supplier_order_id = next(iter(done.values()), None)
     else:
-        _event(order, "supplier_error", res.message or "Поставщик не принял заказ", by_admin)
+        order.supplier_order_id = ", ".join(f"{k}:{v}" for k, v in done.items()) or None
+    if errors:
+        _event(order, "supplier_error", "; ".join(errors), by_admin)
+    else:
+        _event(order, "ordered", f"Заказ у поставщика №{order.supplier_order_id}", by_admin)
     await db.commit()
     return order
+
+
+def _placed(stored: str | None, single: bool, only: str) -> dict[str, str]:
+    """Какие части заказа уже приняты поставщиками: {поставщик: номер}."""
+    if not stored:
+        return {}
+    if single:
+        return {only: stored}
+    return dict(p.split(":", 1) for p in stored.split(", ") if ":" in p)
 
 
 # ---------- действия ----------

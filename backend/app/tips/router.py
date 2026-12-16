@@ -13,12 +13,13 @@ class TipOut(BaseModel):
     title: str
     body: str
     notes: list[str]
+    link: str | None = None
 
 
 @router.get("/tips")
 async def tips(user: CurrentUser, db: DbSession) -> list[TipOut]:
     """Сезонные подсказки, актуальные сегодня."""
     return [
-        TipOut(id=t.id, title=t.title, body=t.body, notes=notes)
+        TipOut(id=t.id, title=t.title, body=t.body, notes=notes, link=t.link)
         for t, notes in await tips_for(db, user)
     ]

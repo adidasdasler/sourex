@@ -12,7 +12,7 @@ from app.catalog.normalize import normalize_code
 from app.core.deps import DbSession, RedisDep
 from app.reliability import service as reliability
 from app.suppliers.base import SupplierError
-from app.suppliers.registry import get_supplier
+from app.suppliers.registry import TITLES, get_supplier, supplier_names
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -25,6 +25,8 @@ class BrandOut(BaseModel):
 
 class OfferOut(BaseModel):
     offer_key: str
+    supplier: str = ""
+    supplier_title: str = ""
     brand: str
     code: str
     name: str
@@ -45,6 +47,7 @@ class OfferOut(BaseModel):
 class OffersOut(BaseModel):
     prices_visible: bool
     offers: list[OfferOut]
+    suppliers: list[str] = []  # у кого искали (названия для клиента)
 
 
 Code = Annotated[str, Query(min_length=2, max_length=64)]
@@ -85,9 +88,12 @@ async def offers(
     found = sorted(found, key=lambda o: (o.is_cross, o.delivery_days_min or 0, o.price))
     return OffersOut(
         prices_visible=visible,
+        suppliers=[TITLES.get(n, n) for n in supplier_names()],
         offers=[
             OfferOut(
                 offer_key=o.offer_key,
+                supplier=o.supplier,
+                supplier_title=TITLES.get(o.supplier, o.supplier),
                 brand=o.brand,
                 code=o.code,
                 name=o.name,
