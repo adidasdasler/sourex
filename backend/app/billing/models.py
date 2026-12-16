@@ -46,3 +46,18 @@ class Subscription(Base):
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SubscriptionFreeze(Base):
+    """Заморозка подписки: пока она идёт, цены закрыты, а оплаченные дни
+    не тратятся. При разморозке все подписки, которые ещё не кончились
+    к началу заморозки, сдвигаются на её длительность."""
+
+    __tablename__ = "subscription_freezes"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    planned_end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    applied: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

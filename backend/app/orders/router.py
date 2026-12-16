@@ -168,6 +168,17 @@ async def my_order(order_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Ord
     return order_out(order, payment_url=await _payment_url(db, order))
 
 
+@router.post("/orders/{order_id}/reorder")
+async def reorder(
+    order_id: uuid.UUID, user: CurrentUser, db: DbSession, redis: RedisDep
+) -> list[dict]:
+    """Заказать снова то же самое: всё из заказа в корзину по сегодняшним ценам."""
+    if not await can_see_prices(db, user):
+        raise HTTPException(403, "Заказывать по оптовым ценам можно с подпиской")
+    order = await _own(db, user, order_id)
+    return [r.__dict__ for r in await service.reorder(db, redis, user, order)]
+
+
 @router.post("/orders/{order_id}/cancel")
 async def cancel(order_id: uuid.UUID, user: CurrentUser, db: DbSession) -> OrderOut:
     order = await _own(db, user, order_id)

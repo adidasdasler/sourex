@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     delivery_provider: str = "stub"  # stub: ПВЗ с фиксированной ценой; позже cdek / yandex
     stub_delivery_price: int = 350
 
+    # Заморозка подписки
+    freeze_min_days: int = 7
+    freeze_max_days: int = 30
+    freeze_days_per_year: int = 60
+
     # Фоновый обработчик и слежение за ценой
     worker_interval_minutes: int = 30
     watch_interval_hours: int = 12  # одну деталь проверяем не чаще

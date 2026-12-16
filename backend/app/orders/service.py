@@ -128,6 +128,57 @@ def _fill(item: CartItem, offer: SupplierOffer) -> None:
     item.delivery_days_max = offer.delivery_days_max
 
 
+@dataclass
+class AddResult:
+    brand: str
+    code: str
+    ok: bool
+    message: str
+
+
+async def add_best_offer(
+    db: AsyncSession,
+    redis: Redis,
+    user: User,
+    brand: str,
+    code: str,
+    qty: int,
+    prefer_offer_key: str | None = None,
+) -> AddResult:
+    """Положить в корзину деталь по артикулу: то же предложение, если оно ещё есть,
+    иначе самое дешёвое оригинальное, которого хватает по количеству
+    (при равной цене — с возвратом и быстрее)."""
+    try:
+        offers = await catalog.search_offers(redis, get_supplier(), brand, code)
+    except SupplierError as e:
+        return AddResult(brand, code, False, str(e))
+    best = _find(offers, prefer_offer_key) if prefer_offer_key else None
+    if best is None or best.amount < qty:
+        fits = [
+            o
+            for o in offers
+            if not o.is_cross and o.amount >= qty and o.brand.upper() == brand.upper()
+        ] or [o for o in offers if not o.is_cross and o.amount >= qty]
+        if not fits:
+            return AddResult(brand, code, False, "Нет в наличии")
+        best = min(fits, key=lambda o: (o.price, not o.returnable, o.delivery_days_max or 99))
+    try:
+        await add_to_cart(db, redis, user, brand, code, best.offer_key, qty)
+    except OrderError as e:
+        return AddResult(brand, code, False, e.message)
+    return AddResult(brand, code, True, "Добавлено в корзину")
+
+
+async def reorder(db: AsyncSession, redis: Redis, user: User, order: Order) -> list[AddResult]:
+    """Положить в корзину всё из прошлого заказа по сегодняшним ценам."""
+    return [
+        await add_best_offer(
+            db, redis, user, i.search_brand, i.search_code, i.qty, prefer_offer_key=i.offer_key
+        )
+        for i in order.items
+    ]
+
+
 async def set_cart_qty(db: AsyncSession, user: User, item_id: uuid.UUID, qty: int) -> None:
     item = await db.get(CartItem, item_id)
     if item is None or item.user_id != user.id:

@@ -39,6 +39,12 @@ class CheckoutOut(BaseModel):
 class SubscriptionStatus(BaseModel):
     active: bool
     active_until: datetime | None
+    frozen_until: datetime | None = None
+    paid_until: datetime | None = None
+
+
+class FreezeIn(BaseModel):
+    days: int
 
 
 @router.get("/tariffs")
@@ -58,8 +64,37 @@ async def checkout(body: CheckoutIn, user: CurrentUser, db: DbSession) -> Checko
 
 @router.get("/subscriptions/me")
 async def my_subscription(user: CurrentUser, db: DbSession) -> SubscriptionStatus:
+    return await _status(db, user)
+
+
+async def _status(db, user) -> SubscriptionStatus:
     until = await service.active_until(db, user.id)
-    return SubscriptionStatus(active=until is not None, active_until=until)
+    f = await service.current_freeze(db, user.id)
+    return SubscriptionStatus(
+        active=until is not None,
+        active_until=until,
+        frozen_until=f.planned_end if f else None,
+        paid_until=await service.paid_until(db, user.id),
+    )
+
+
+@router.post("/subscriptions/freeze")
+async def freeze(body: FreezeIn, user: CurrentUser, db: DbSession) -> SubscriptionStatus:
+    """Поставить подписку на паузу: оплаченные дни сохраняются."""
+    try:
+        await service.freeze(db, user, body.days)
+    except service.FreezeError as e:
+        raise HTTPException(400, str(e)) from e
+    return await _status(db, user)
+
+
+@router.post("/subscriptions/unfreeze")
+async def unfreeze(user: CurrentUser, db: DbSession) -> SubscriptionStatus:
+    try:
+        await service.unfreeze(db, user)
+    except service.FreezeError as e:
+        raise HTTPException(400, str(e)) from e
+    return await _status(db, user)
 
 
 @router.post("/payments/fake/{payment_id}/succeed", status_code=204)

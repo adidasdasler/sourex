@@ -10,12 +10,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
-from app.catalog import service as catalog
 from app.garage.models import ServiceTask, Vehicle
 from app.notifications.service import notify
 from app.orders import service as orders
-from app.suppliers.base import SupplierError
-from app.suppliers.registry import get_supplier
 
 log = logging.getLogger("sourex.service_book")
 
@@ -88,46 +85,17 @@ async def tasks_of(db: AsyncSession, vehicle: Vehicle) -> list[ServiceTask]:
     return list(rows)
 
 
-@dataclass
-class PartResult:
-    brand: str
-    code: str
-    ok: bool
-    message: str
-
-
 async def collect_to_cart(
     db: AsyncSession, redis: Redis, user: User, tasks: list[ServiceTask]
-) -> list[PartResult]:
-    """Положить в корзину детали для выбранных работ: по каждому артикулу берём
-    самое дешёвое оригинальное предложение, которого хватает по количеству
-    (при равной цене — с возвратом и быстрее)."""
-    supplier = get_supplier()
-    results = []
-    for task in tasks:
-        for part in task.parts or []:
-            brand, code, qty = part["brand"], part["code"], int(part.get("qty") or 1)
-            try:
-                offers = await catalog.search_offers(redis, supplier, brand, code)
-            except SupplierError as e:
-                results.append(PartResult(brand, code, False, str(e)))
-                continue
-            fits = [
-                o
-                for o in offers
-                if not o.is_cross and o.amount >= qty and o.brand.upper() == brand.upper()
-            ] or [o for o in offers if not o.is_cross and o.amount >= qty]
-            if not fits:
-                results.append(PartResult(brand, code, False, "Нет в наличии"))
-                continue
-            best = min(fits, key=lambda o: (o.price, not o.returnable, o.delivery_days_max or 99))
-            try:
-                await orders.add_to_cart(db, redis, user, brand, code, best.offer_key, qty)
-            except orders.OrderError as e:
-                results.append(PartResult(brand, code, False, e.message))
-                continue
-            results.append(PartResult(brand, code, True, "Добавлено в корзину"))
-    return results
+) -> list[orders.AddResult]:
+    """Положить в корзину детали для выбранных работ."""
+    return [
+        await orders.add_best_offer(
+            db, redis, user, part["brand"], part["code"], int(part.get("qty") or 1)
+        )
+        for task in tasks
+        for part in task.parts or []
+    ]
 
 
 async def send_reminders(db: AsyncSession) -> int:

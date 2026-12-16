@@ -106,6 +106,14 @@ async def stats(_: AdminUser, db: DbSession, redis: RedisDep) -> dict:
     }
 
 
+@router.get("/analytics")
+async def analytics_view(_: AdminUser, db: DbSession, months: int = Query(6, ge=1, le=24)) -> dict:
+    """Выручка, приток и отток подписчиков, заказы, топ деталей, экономия клиентов."""
+    from app.admin.analytics import analytics
+
+    return await analytics(db, months)
+
+
 @router.get("/users")
 async def users(
     _: AdminUser,

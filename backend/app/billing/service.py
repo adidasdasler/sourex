@@ -1,24 +1,128 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
-from app.billing.models import Payment, Subscription, Tariff
+from app.billing.models import Payment, Subscription, SubscriptionFreeze, Tariff
 from app.billing.providers import PaymentProvider
+from app.core.config import get_settings
 
 
 def now() -> datetime:
     return datetime.now(UTC)
 
 
-async def active_until(db: AsyncSession, user_id: uuid.UUID) -> datetime | None:
-    """До какого момента у пользователя оплачен доступ (None, если не оплачен)."""
-    ends = await db.scalar(
+class FreezeError(Exception):
+    pass
+
+
+async def paid_until(db: AsyncSession, user_id: uuid.UUID) -> datetime | None:
+    """Конец последней оплаченной подписки (без учёта того, заморожена ли она)."""
+    await settle_freezes(db, user_id)
+    return await db.scalar(
         select(func.max(Subscription.ends_at)).where(Subscription.user_id == user_id)
     )
-    return ends if ends and ends > now() else None
+
+
+async def current_freeze(db: AsyncSession, user_id: uuid.UUID) -> SubscriptionFreeze | None:
+    t = now()
+    return await db.scalar(
+        select(SubscriptionFreeze).where(
+            SubscriptionFreeze.user_id == user_id,
+            SubscriptionFreeze.applied.is_(False),
+            SubscriptionFreeze.starts_at <= t,
+            SubscriptionFreeze.planned_end > t,
+        )
+    )
+
+
+async def active_until(db: AsyncSession, user_id: uuid.UUID) -> datetime | None:
+    """До какого момента у пользователя открыт доступ (None — не оплачен или заморожен)."""
+    ends = await paid_until(db, user_id)
+    if not ends or ends <= now():
+        return None
+    if await current_freeze(db, user_id):
+        return None
+    return ends
+
+
+async def settle_freezes(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Закрыть закончившиеся заморозки: сдвинуть подписки на их длительность."""
+    t = now()
+    rows = list(
+        await db.scalars(
+            select(SubscriptionFreeze).where(
+                SubscriptionFreeze.user_id == user_id,
+                SubscriptionFreeze.applied.is_(False),
+                (SubscriptionFreeze.planned_end <= t) | SubscriptionFreeze.ended_at.is_not(None),
+            )
+        )
+    )
+    for f in rows:
+        end = min(f.ended_at or f.planned_end, f.planned_end)
+        shift = max(end - f.starts_at, timedelta(0))
+        await db.execute(
+            update(Subscription)
+            .where(Subscription.user_id == user_id, Subscription.ends_at > f.starts_at)
+            .values(ends_at=Subscription.ends_at + shift)
+        )
+        f.applied = True
+        f.ended_at = end
+    if rows:
+        await db.commit()
+
+
+async def freeze(db: AsyncSession, user: User, days: int) -> SubscriptionFreeze:
+    s = get_settings()
+    if not s.freeze_min_days <= days <= s.freeze_max_days:
+        raise FreezeError(
+            f"Заморозить можно на срок от {s.freeze_min_days} до {s.freeze_max_days} дней"
+        )
+    if await current_freeze(db, user.id):
+        raise FreezeError("Подписка уже заморожена")
+    until = await active_until(db, user.id)
+    if until is None:
+        raise FreezeError("Нет активной подписки")
+    last = await db.scalar(
+        select(Subscription)
+        .where(Subscription.user_id == user.id)
+        .order_by(Subscription.ends_at.desc())
+        .limit(1)
+    )
+    tariff = await db.get(Tariff, last.tariff_code)
+    if tariff and tariff.hours < 720:
+        raise FreezeError("Заморозка доступна на подписке от месяца")
+    year_ago = now() - timedelta(days=365)
+    used = timedelta(0)
+    for f in await db.scalars(
+        select(SubscriptionFreeze).where(
+            SubscriptionFreeze.user_id == user.id, SubscriptionFreeze.starts_at > year_ago
+        )
+    ):
+        used += (f.ended_at or f.planned_end) - f.starts_at
+    left = s.freeze_days_per_year - used.days
+    if days > left:
+        raise FreezeError(
+            f"За год можно заморозить не больше {s.freeze_days_per_year} дней, "
+            f"осталось {max(left, 0)}"
+        )
+    f = SubscriptionFreeze(
+        user_id=user.id, starts_at=now(), planned_end=now() + timedelta(days=days)
+    )
+    db.add(f)
+    await db.commit()
+    return f
+
+
+async def unfreeze(db: AsyncSession, user: User) -> None:
+    f = await current_freeze(db, user.id)
+    if f is None:
+        raise FreezeError("Подписка не заморожена")
+    f.ended_at = now()
+    await db.flush()
+    await settle_freezes(db, user.id)
 
 
 async def create_payment(
@@ -77,7 +181,7 @@ async def mark_succeeded(db: AsyncSession, payment_id: uuid.UUID) -> Subscriptio
     sub = None
     if payment.purpose == "subscription" and payment.tariff_code:
         tariff = await db.get(Tariff, payment.tariff_code)
-        start = await active_until(db, payment.user_id) or now()
+        start = max(await paid_until(db, payment.user_id) or now(), now())
         sub = Subscription(
             user_id=payment.user_id,
             tariff_code=tariff.code,
@@ -96,7 +200,7 @@ async def mark_succeeded(db: AsyncSession, payment_id: uuid.UUID) -> Subscriptio
 
 async def grant(db: AsyncSession, user_id: uuid.UUID, tariff: Tariff) -> Subscription:
     """Выдать подписку без оплаты (из админки: подарок, компенсация)."""
-    start = await active_until(db, user_id) or now()
+    start = max(await paid_until(db, user_id) or now(), now())
     sub = Subscription(
         user_id=user_id,
         tariff_code=tariff.code,
