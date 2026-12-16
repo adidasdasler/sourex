@@ -73,6 +73,13 @@ async function save() {
     <div v-else-if="tab === 'subscription'" class="subgrid">
       <SavingsCard />
       <SubscriptionPanel />
+      <PointsCard />
+      <div class="card stack more">
+        <NuxtLink to="/gift">Подарить подписку</NuxtLink>
+        <NuxtLink to="/gift">Активировать подарочный код</NuxtLink>
+        <NuxtLink to="/corporate">Подписка для компании</NuxtLink>
+        <NuxtLink to="/partner">Партнёрская программа</NuxtLink>
+      </div>
     </div>
 
     <GarageTab v-else-if="tab === 'garage'" />
@@ -95,6 +102,7 @@ async function save() {
 </template>
 
 <style scoped>
+.more { align-self: start; font-weight: 700; }
 p { margin: 0; }
 .profile { max-width: 480px; }
 .subgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }

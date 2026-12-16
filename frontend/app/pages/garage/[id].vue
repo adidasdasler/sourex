@@ -111,6 +111,7 @@ const every = (t: Task) => [t.interval_km && `${t.interval_km.toLocaleString('ru
         <button class="btn btn-dark">Обновить</button>
       </form>
     </div>
+    <BudgetCard :vehicle-id="id" :make="book.vehicle.make" />
     <p class="muted">Сервисная книжка: отмечайте выполненные работы, и мы напомним о следующих в кабинете и на почту. Интервалы типовые, их можно поменять.</p>
 
     <div v-if="dueCount" class="card due row">

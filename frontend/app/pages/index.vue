@@ -41,6 +41,10 @@ const personal = computed(() => tariffs.value.filter((t) => t.kind !== 'business
         <NuxtLink to="/selection" class="card tease"><b>Подбор под ключ</b><span class="muted">Пришлите VIN и задачу, эксперт соберёт корзину за вас.</span><span class="go">Оставить заявку →</span></NuxtLink>
         <NuxtLink to="/services" class="card tease"><b>Установка и шины</b><span class="muted">Запишитесь в сервис-партнёр или на шиномонтаж с хранением.</span><span class="go">Выбрать сервис →</span></NuxtLink>
         <NuxtLink to="/tariffs#business" class="card tease"><b>Для сервисов и автопарков</b><span class="muted">Клиенты, все машины и расходы, сметы с вашей наценкой.</span><span class="go">Бизнес-тариф →</span></NuxtLink>
+        <NuxtLink to="/diagnosis" class="card tease"><b>Стучит, скрипит, горит ошибка?</b><span class="muted">Опишите словами или введите код OBD: подскажем причины и детали.</span><span class="go">Разобраться →</span></NuxtLink>
+        <NuxtLink to="/check" class="card tease"><b>Покупаете машину с рук?</b><span class="muted">По VIN: что проверить на осмотре, отзывные кампании, расходы на первый год.</span><span class="go">Проверить →</span></NuxtLink>
+        <NuxtLink to="/clubs" class="card tease"><b>Клубы владельцев</b><span class="muted">Советы по вашей марке, что берут другие, совместные закупки.</span><span class="go">Найти свой клуб →</span></NuxtLink>
+        <NuxtLink to="/gift" class="card tease"><b>Подписка в подарок</b><span class="muted">Сертификат на 1–12 месяцев оптовых цен с вашим поздравлением.</span><span class="go">Подарить →</span></NuxtLink>
       </div>
     </section>
 
