@@ -1,5 +1,6 @@
 """Все модели импортируются здесь, чтобы Alembic видел их в Base.metadata."""
 
+from app.affiliates.models import Affiliate, AffiliateEarning, Referral  # noqa: F401
 from app.auth.models import Session, User  # noqa: F401
 from app.billing.models import (  # noqa: F401
     Payment,
@@ -10,6 +11,7 @@ from app.billing.models import (  # noqa: F401
 from app.business.models import BusinessProfile, Client  # noqa: F401
 from app.core.db import Base  # noqa: F401
 from app.garage.models import ServiceTask, Vehicle  # noqa: F401
+from app.gifts.models import GiftCertificate  # noqa: F401
 from app.lists.models import Estimate, WishItem, WishList  # noqa: F401
 from app.notifications.models import Notification  # noqa: F401
 from app.orders.models import CartItem, Order, OrderEvent, OrderItem  # noqa: F401

@@ -28,6 +28,7 @@ class TariffOut(BaseModel):
 
 class CheckoutIn(BaseModel):
     tariff: str
+    promo_code: str | None = None  # промокод партнёра: скидка на первую оплату
     return_url: str = "/cabinet/subscription"
 
 
@@ -59,7 +60,12 @@ async def checkout(body: CheckoutIn, user: CurrentUser, db: DbSession) -> Checko
     tariff = await db.get(Tariff, body.tariff)
     if tariff is None or not tariff.is_active:
         raise HTTPException(404, "Тариф не найден")
-    p = await service.start_checkout(db, get_provider(), user, tariff, body.return_url)
+    from app.affiliates.service import apply_promo
+
+    price = await apply_promo(db, user, body.promo_code, tariff.price)
+    p = await service.start_checkout(
+        db, get_provider(), user, tariff, body.return_url, amount=price
+    )
     return CheckoutOut(payment_id=p.id, amount=p.amount, confirmation_url=p.confirmation_url)
 
 
