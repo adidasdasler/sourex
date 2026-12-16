@@ -9,6 +9,7 @@ from app.billing.providers import get_provider
 from app.billing.service import create_payment
 from app.catalog.access import can_see_prices
 from app.core.deps import DbSession, RedisDep
+from app.installments.provider import get_installments
 from app.orders import service
 from app.orders.models import Order
 from app.orders.schemas import (
@@ -114,6 +115,11 @@ async def checkout(
     """Оформить заказ из корзины и получить ссылку на оплату."""
     if not await can_see_prices(db, user):
         raise HTTPException(403, "Заказывать по оптовым ценам можно с подпиской")
+    inst = get_installments() if body.installment else None
+    if body.installment:
+        subtotal = sum(i.price * i.qty for i in await service.cart(db, user))
+        if inst is None or not inst.plans(subtotal):
+            raise HTTPException(422, "Оплата частями недоступна для этой суммы")
     data = service.CheckoutData(
         point_id=body.point_id,
         recipient_name=body.recipient_name,
@@ -127,9 +133,11 @@ async def checkout(
         raise http_error(e) from e
     except SupplierError as e:
         raise HTTPException(503, str(e)) from e
+    # доставка и сбор могли вывести сумму за лимит банка: тогда обычная оплата
+    provider = inst if inst and inst.plans(order.total) else get_provider()
     payment = await create_payment(
         db,
-        get_provider(),
+        provider,
         user_id=user.id,
         purpose="order",
         amount=order.total,
@@ -142,6 +150,7 @@ async def checkout(
         number=order.number,
         total=order.total,
         confirmation_url=payment.confirmation_url,
+        installment=provider is inst,
     )
 
 

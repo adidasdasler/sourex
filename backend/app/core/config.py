@@ -86,6 +86,7 @@ class Settings(BaseSettings):
     # Кэшбэк баллами: 1 балл = 1 ₽ при оплате подписки (предварительно)
     points_for_review: int = 50
     points_for_photo: int = 100
+    installments: str = "demo"  # demo / none; банк подключим отдельно
 
     # Push-уведомления в браузере и в приложении (PWA): ключи VAPID, без них выключены
     vapid_public_key: str = ""

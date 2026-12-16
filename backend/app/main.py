@@ -17,6 +17,7 @@ from app.delivery import router as delivery
 from app.diagnosis import router as diagnosis
 from app.garage import router as garage
 from app.gifts import router as gifts
+from app.installments import router as installments
 from app.lists import router as lists
 from app.notifications import router as notifications
 from app.orders import router as orders
@@ -66,6 +67,7 @@ def create_app() -> FastAPI:
     app.include_router(affiliates.router, prefix="/api")
     app.include_router(diagnosis.router, prefix="/api")
     app.include_router(budget.router, prefix="/api")
+    app.include_router(installments.router, prefix="/api")
     app.include_router(carcheck.router, prefix="/api")
     app.include_router(recalls.router, prefix="/api")
     app.include_router(points.router, prefix="/api")
