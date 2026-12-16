@@ -1,5 +1,5 @@
 <script setup lang="ts">
-interface Tip { id: string; title: string; body: string; notes: string[] }
+interface Tip { id: string; title: string; body: string; notes: string[]; link?: string | null }
 const tips = ref<Tip[]>([])
 onMounted(async () => { tips.value = await api<Tip[]>('/tips').catch(() => []) })
 </script>
@@ -10,6 +10,7 @@ onMounted(async () => { tips.value = await api<Tip[]>('/tips').catch(() => []) }
       <b>{{ t.title }}</b>
       <p>{{ t.body }}</p>
       <ul v-if="t.notes.length"><li v-for="n in t.notes" :key="n">{{ n }}</li></ul>
+      <div v-if="t.link"><NuxtLink :to="t.link" class="btn btn-ghost btn-sm">Записаться на шиномонтаж</NuxtLink></div>
     </div>
   </div>
 </template>

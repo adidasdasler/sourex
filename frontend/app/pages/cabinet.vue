@@ -66,6 +66,7 @@ async function save() {
         <button v-if="o.payment_url" class="btn btn-sm" @click="pay(o)">Оплатить {{ rub(o.total) }}</button>
         <button v-if="['awaiting_payment', 'review'].includes(o.status)" class="btn btn-ghost btn-sm" @click="cancelOrder(o)">Отменить</button>
         <button v-if="!['awaiting_payment', 'review'].includes(o.status)" class="btn btn-ghost btn-sm" @click="reorder(o)">Заказать снова</button>
+        <NuxtLink v-if="['in_transit', 'ready', 'completed'].includes(o.status)" :to="{ path: '/services', query: { kind: 'service', order: o.id } }" class="btn btn-ghost btn-sm">Записаться на установку</NuxtLink>
       </OrderView>
     </div>
 
@@ -79,7 +80,8 @@ async function save() {
     <ListsTab v-else-if="tab === 'lists'" />
     <ReviewsTab v-else-if="tab === 'reviews'" />
 
-    <form v-else class="card stack profile" @submit.prevent="save">
+<div v-else class="stack">
+      <form class="card stack profile" @submit.prevent="save">
       <label class="field">Почта<input class="input" :value="user?.email" disabled /></label>
       <label class="field">Имя<input v-model="profile.name" class="input" maxlength="120" /></label>
       <label class="field">Телефон<input v-model="profile.phone" class="input" placeholder="+79991234567" /></label>
@@ -87,6 +89,8 @@ async function save() {
       <p v-if="saved" class="ok">Сохранено</p>
       <p v-if="error" class="error">{{ error }}</p>
     </form>
+      <ChannelsCard />
+    </div>
   </div>
 </template>
 

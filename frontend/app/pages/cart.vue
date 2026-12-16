@@ -7,11 +7,13 @@ const { cart, refresh, setQty, notes } = useCart()
 const failed = computed(() => notes.value.filter((n) => !n.ok))
 onBeforeUnmount(() => { notes.value = [] })
 
-const share = reactive({ open: false, title: 'Смета', note: '', url: '', error: '', copied: false })
+const share = reactive({ open: false, title: 'Смета', note: '', url: '', error: '', copied: false, forClient: false, client_id: '', markup: 20 })
 async function makeEstimate() {
   share.error = ''
   try {
-    const e = await api<{ token: string }>('/estimates', { method: 'POST', body: { title: share.title, note: share.note || null } })
+    const body: Record<string, unknown> = { title: share.title, note: share.note || null }
+    if (share.forClient) Object.assign(body, { for_client: true, client_id: share.client_id || null, markup_percent: share.markup })
+    const e = await api<{ token: string }>('/estimates', { method: 'POST', body })
     share.url = `${window.location.origin}/estimate/${e.token}`
   } catch (e: any) { share.error = e.message }
 }
@@ -21,7 +23,11 @@ async function copy() {
 }
 const delivery = ref<{ title: string; price: number | null; points: Point[] }>({ title: '', price: null, points: [] })
 const city = ref('')
-const form = reactive({ point_id: '', recipient_name: user.value?.name || '', recipient_phone: user.value?.phone || '', comment: '' })
+const cars = ref<{ id: string; title: string | null; make: string | null; model: string | null; year: number | null }[]>([])
+const carLabel = (v: (typeof cars.value)[number]) => v.title || [v.make, v.model, v.year].filter(Boolean).join(' ')
+const { biz, profile } = useBusiness()
+const clients = ref<{ id: string; name: string }[]>([])
+const form = reactive({ vehicle_id: '', point_id: '', recipient_name: user.value?.name || '', recipient_phone: user.value?.phone || '', comment: '' })
 const error = ref('')
 const changes = ref<{ name: string; change: string; old?: number; new?: number }[]>([])
 const busy = ref(false)
@@ -30,7 +36,14 @@ async function loadPoints() {
   delivery.value = await api('/delivery/points', { query: { city: city.value } })
   if (!delivery.value.points.some((p) => p.id === form.point_id)) form.point_id = delivery.value.points[0]?.id || ''
 }
-onMounted(() => Promise.all([refresh(), loadPoints()]))
+onMounted(async () => {
+  await Promise.all([refresh(), loadPoints()])
+  cars.value = await api<typeof cars.value>('/garage').catch(() => [])
+  if (biz.value) {
+    clients.value = await api<typeof clients.value>('/business/clients').catch(() => [])
+    share.markup = profile.value?.markup_percent ?? 20
+  }
+})
 
 const total = computed(() => cart.value.subtotal + (delivery.value.price || 0))
 
@@ -41,7 +54,7 @@ async function checkout() {
   try {
     const r = await api<{ confirmation_url: string; number: number }>('/orders/checkout', {
       method: 'POST',
-      body: { ...form, comment: form.comment || null },
+      body: { ...form, comment: form.comment || null, vehicle_id: form.vehicle_id || null },
     })
     await refresh()
     await payByUrl(r.confirmation_url, '/cabinet?tab=orders')
@@ -100,6 +113,13 @@ async function checkout() {
             <form v-if="!share.url" class="stack" @submit.prevent="makeEstimate">
               <label class="field">Название<input v-model="share.title" class="input" maxlength="120" required /></label>
               <label class="field">Комментарий<input v-model="share.note" class="input" maxlength="1000" placeholder="Например: ТО на 90 000 км" /></label>
+              <template v-if="biz">
+                <label class="check"><input v-model="share.forClient" type="checkbox" /> Смета для моего клиента: мои цены с наценкой, без оптовых</label>
+                <div v-if="share.forClient" class="row">
+                  <select v-model="share.client_id" class="input grow" aria-label="Клиент"><option value="">Клиент не выбран</option><option v-for="c in clients" :key="c.id" :value="c.id">{{ c.name }}</option></select>
+                  <label class="row mk">Наценка <input v-model.number="share.markup" type="number" min="0" max="300" class="input w80" /> %</label>
+                </div>
+              </template>
               <div><button class="btn btn-dark btn-sm">Получить ссылку</button></div>
             </form>
             <div v-else class="row">
@@ -122,6 +142,9 @@ async function checkout() {
           <select v-model="form.point_id" class="input" required>
             <option v-for="p in delivery.points" :key="p.id" :value="p.id">{{ p.city }}, {{ p.address }}</option>
           </select>
+        </label>
+        <label v-if="cars.length" class="field">Для какой машины
+          <select v-model="form.vehicle_id" class="input"><option value="">Не указывать</option><option v-for="v in cars" :key="v.id" :value="v.id">{{ carLabel(v) }}</option></select>
         </label>
         <label class="field">Получатель<input v-model="form.recipient_name" class="input" required minlength="2" /></label>
         <label class="field">Телефон<input v-model="form.recipient_phone" class="input" required placeholder="+79991234567" pattern="\+7\d{10}" /></label>
@@ -155,6 +178,9 @@ async function checkout() {
 .sum { min-width: 100px; text-align: right; }
 .small { font-size: 14px; }
 .eta { color: var(--good); font-weight: 600; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.mk { gap: 6px; font-size: 14px; }
+.w80 { width: 80px; }
 .lines { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
 .tot { font-weight: 800; font-size: 20px; }
 .saved { margin-top: 6px; background: #e3f1e8; color: var(--good); border-radius: var(--r-sm); padding: 8px 10px; font-size: 14px; }

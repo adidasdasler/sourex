@@ -65,15 +65,17 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
       <div class="card kpi"><span class="muted">Пользователей</span><b>{{ stats.users }}</b></div>
       <div class="card kpi"><span class="muted">Активных подписок</span><b>{{ stats.active_subscribers }}</b></div>
       <div class="card kpi"><span class="muted">Подписки за месяц</span><b>{{ rub(stats.revenue_month) }}</b><span class="muted small">оборот заказов {{ rub(stats.orders_turnover_month) }}</span></div>
-      <div class="card kpi"><span class="muted">Запросов к поставщику сегодня</span><b>{{ stats.supplier_requests_today }}</b><span class="muted small">{{ stats.supplier === 'mock' ? 'тестовые данные' : stats.supplier }}</span></div>
+      <div class="card kpi"><span class="muted">Запросов к поставщику сегодня</span><b>{{ stats.supplier_requests_today }}</b><span class="muted small">{{ stats.supplier.split('+').every((s) => s.startsWith('mock')) ? 'тестовые данные' : stats.supplier }}</span></div>
     </div>
 
     <div class="tabs">
-      <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+      <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['selection', 'Подбор'], ['partners', 'Партнёры'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
 
     <AnalyticsTab v-if="tab === 'analytics'" />
+    <AdminSelection v-else-if="tab === 'selection'" />
+    <AdminPartners v-else-if="tab === 'partners'" />
     <template v-else-if="tab === 'orders'">
       <div class="row">
         <select v-model="orderFilter" class="input sel" @change="loadOrders">

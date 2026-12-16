@@ -5,6 +5,7 @@ interface Offer {
   amount: number; packing: number; delivery_days_min: number | null; delivery_days_max: number | null
   returnable: boolean; rejects_percent: number | null; is_cross: boolean; warehouse: string
   eta_date: string | null
+  supplier_title?: string
   reliability: { orders: number; on_time_percent: number; avg_delay_days: number } | null
 }
 
@@ -60,6 +61,8 @@ const brand = computed(() => (route.query.brand as string) || '')
 const brands = ref<Brand[]>([])
 const offers = ref<Offer[]>([])
 const pricesVisible = ref(false)
+const suppliers = ref<string[]>([])
+const multi = computed(() => suppliers.value.length > 1)
 const loading = ref(false)
 const error = ref('')
 
@@ -71,11 +74,12 @@ async function load() {
   loading.value = true
   try {
     if (brand.value) {
-      const r = await api<{ prices_visible: boolean; offers: Offer[] }>('/catalog/offers', {
+      const r = await api<{ prices_visible: boolean; offers: Offer[]; suppliers?: string[] }>('/catalog/offers', {
         query: { brand: brand.value, code: code.value },
       })
       offers.value = r.offers
       pricesVisible.value = r.prices_visible
+      suppliers.value = r.suppliers || []
       loadRatings()
     } else {
       brands.value = await api<Brand[]>('/catalog/brands', { query: { code: code.value } })
@@ -152,6 +156,7 @@ const relTitle = (o: Offer) => o.reliability
       </div>
 
       <p v-if="!offers.length" class="muted">Предложений нет.</p>
+      <p v-else-if="multi" class="muted small">Искали сразу у {{ suppliers.length }} поставщиков: {{ suppliers.join(', ') }}.</p>
       <template v-for="group in [{ title: 'Запрошенный артикул', list: originals }, { title: 'Аналоги', list: crosses }]" :key="group.title">
         <template v-if="group.list.length">
           <h3>{{ group.title }}</h3>
@@ -163,7 +168,7 @@ const relTitle = (o: Offer) => o.reliability
               </div>
               <div>{{ o.name }}</div>
               <div class="row muted small">
-                <span>{{ o.warehouse }}</span><span>{{ o.amount }} шт.</span><span class="eta">{{ eta(o) }}</span>
+                <span>{{ multi ? `${o.supplier_title}, ${o.warehouse}` : o.warehouse }}</span><span>{{ o.amount }} шт.</span><span class="eta">{{ eta(o) }}</span>
                 <span v-if="o.reliability" class="rel" :title="relTitle(o)">вовремя {{ o.reliability.on_time_percent }}%</span>
                 <button v-if="rate(o.brand)" class="linkbtn" @click="reviewBrand = o.brand.toUpperCase()">★ {{ rate(o.brand)!.avg }}</button>
                 <span v-if="o.returnable" class="badge badge-good">Возврат</span>
@@ -178,7 +183,7 @@ const relTitle = (o: Offer) => o.reliability
             <table class="table">
               <thead>
                 <tr>
-                  <th>Бренд / артикул</th><th>Название</th><th>Склад</th>
+                  <th>Бренд / артикул</th><th>Название</th><th>{{ multi ? 'Поставщик, склад' : 'Склад' }}</th>
                   <th class="num">Наличие</th><th class="num">Привезём</th><th>Возврат</th><th class="num">В рознице</th><th class="num">Цена</th><th v-if="pricesVisible"></th>
                 </tr>
               </thead>
@@ -187,7 +192,7 @@ const relTitle = (o: Offer) => o.reliability
                   <td><b>{{ o.brand }}</b><div class="muted">{{ o.code }}</div>
                     <button v-if="rate(o.brand)" class="linkbtn" :title="`${rate(o.brand)!.count} отзывов`" @click="reviewBrand = o.brand.toUpperCase()">★ {{ rate(o.brand)!.avg }}</button></td>
                   <td>{{ o.name }}</td>
-                  <td>{{ o.warehouse }}</td>
+                  <td><template v-if="multi">{{ o.supplier_title }}<div class="muted small">{{ o.warehouse }}</div></template><template v-else>{{ o.warehouse }}</template></td>
                   <td class="num">{{ o.amount }} шт.</td>
                   <td class="num"><span class="eta">{{ eta(o) }}</span>
                     <div v-if="o.reliability" class="rel" :title="relTitle(o)">вовремя {{ o.reliability.on_time_percent }}%</div></td>

@@ -255,7 +255,7 @@ async def booking_status(
             f"Запись №{b.number} {verb}",
             f"{out.kind_title}, {out.partner.name}, {out.partner.address}, "
             f"{b.desired_date:%d.%m.%Y}." + (f" {body.note}" if body.note else ""),
-            "/cabinet?tab=services",
+            "/services",
         )
     await db.commit()
     return await _out(db, b, admin=True)

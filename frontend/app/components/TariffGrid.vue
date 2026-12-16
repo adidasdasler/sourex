@@ -1,5 +1,5 @@
 <script setup lang="ts">
-export interface Tariff { code: string; title: string; hours: number; price: number; badge: string | null }
+export interface Tariff { code: string; title: string; hours: number; price: number; badge: string | null; kind?: string }
 
 defineProps<{ tariffs: Tariff[]; selectable?: boolean; busy?: string | null }>()
 defineEmits<{ buy: [code: string] }>()
