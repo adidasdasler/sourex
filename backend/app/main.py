@@ -1,0 +1,63 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import models as _models  # noqa: F401  регистрирует все модели
+from app.admin import router as admin
+from app.api import health
+from app.auth import router as auth
+from app.billing import router as billing
+from app.business import router as business
+from app.calculator import router as calculator
+from app.catalog import router as catalog
+from app.core.config import get_settings
+from app.delivery import router as delivery
+from app.garage import router as garage
+from app.lists import router as lists
+from app.notifications import router as notifications
+from app.orders import router as orders
+from app.partners import router as partners
+from app.public import router as public
+from app.push import router as push
+from app.recognition import router as recognition
+from app.reviews import router as reviews
+from app.selection import router as selection
+from app.telegram import router as telegram
+from app.tips import router as tips
+from app.watches import router as watches
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(title="Sourex API", version="0.1.0")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    app.include_router(health.router, prefix="/api")
+    app.include_router(auth.router, prefix="/api")
+    app.include_router(catalog.router, prefix="/api")
+    app.include_router(billing.router, prefix="/api")
+    app.include_router(garage.router, prefix="/api")
+    app.include_router(orders.router, prefix="/api")
+    app.include_router(delivery.router, prefix="/api")
+    app.include_router(watches.router, prefix="/api")
+    app.include_router(tips.router, prefix="/api")
+    app.include_router(lists.router, prefix="/api")
+    app.include_router(reviews.router, prefix="/api")
+    app.include_router(recognition.router, prefix="/api")
+    app.include_router(business.router, prefix="/api")
+    app.include_router(calculator.router, prefix="/api")
+    app.include_router(selection.router, prefix="/api")
+    app.include_router(partners.router, prefix="/api")
+    app.include_router(public.router, prefix="/api")
+    app.include_router(push.router, prefix="/api")
+    app.include_router(telegram.router, prefix="/api")
+    app.include_router(notifications.router, prefix="/api")
+    app.include_router(admin.router, prefix="/api")
+    return app
+
+
+app = create_app()
