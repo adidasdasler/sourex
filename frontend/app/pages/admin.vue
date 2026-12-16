@@ -69,11 +69,12 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
     </div>
 
     <div class="tabs">
-      <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+      <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
 
-    <template v-if="tab === 'orders'">
+    <AnalyticsTab v-if="tab === 'analytics'" />
+    <template v-else-if="tab === 'orders'">
       <div class="row">
         <select v-model="orderFilter" class="input sel" @change="loadOrders">
           <option value="review,supplier_error,refund_pending">Ждут решения</option>

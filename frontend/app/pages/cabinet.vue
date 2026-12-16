@@ -16,6 +16,14 @@ async function cancelOrder(o: Order) {
   orderError.value = ''
   try { await api(`/orders/${o.id}/cancel`, { method: 'POST' }); await loadOrders() } catch (e: any) { orderError.value = e.message }
 }
+const { addMany } = useCart()
+async function reorder(o: Order) {
+  orderError.value = ''
+  try {
+    await addMany(`/orders/${o.id}/reorder`)
+    await navigateTo('/cart')
+  } catch (e: any) { orderError.value = e.message }
+}
 async function pay(o: Order) {
   await payByUrl(o.payment_url!, '/cabinet?tab=orders')
   await loadOrders()
@@ -41,8 +49,9 @@ async function save() {
 <template>
   <div class="container section stack">
     <h1>Кабинет</h1>
+    <TipsCard v-if="tab === 'orders' || tab === 'garage'" />
     <div class="tabs">
-      <button v-for="[id, label] in [['orders', 'Заказы'], ['subscription', 'Подписка'], ['garage', 'Гараж'], ['watches', 'Слежу за ценой'], ['profile', 'Профиль']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">
+      <button v-for="[id, label] in [['orders', 'Заказы'], ['subscription', 'Подписка'], ['garage', 'Гараж'], ['lists', 'На потом'], ['watches', 'Слежу за ценой'], ['reviews', 'Отзывы'], ['profile', 'Профиль']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">
         {{ label }}
       </button>
     </div>
@@ -56,26 +65,20 @@ async function save() {
       <OrderView v-for="o in orders" :key="o.id" :order="o">
         <button v-if="o.payment_url" class="btn btn-sm" @click="pay(o)">Оплатить {{ rub(o.total) }}</button>
         <button v-if="['awaiting_payment', 'review'].includes(o.status)" class="btn btn-ghost btn-sm" @click="cancelOrder(o)">Отменить</button>
+        <button v-if="!['awaiting_payment', 'review'].includes(o.status)" class="btn btn-ghost btn-sm" @click="reorder(o)">Заказать снова</button>
       </OrderView>
     </div>
 
     <div v-else-if="tab === 'subscription'" class="subgrid">
-    <SavingsCard />
-    <div class="card stack">
-      <template v-if="sub?.active">
-        <div><span class="badge badge-good">Активна</span></div>
-        <p>Оптовые цены открыты до <b>{{ date(sub.active_until) }}</b>.</p>
-        <div><NuxtLink to="/tariffs" class="btn btn-dark">Продлить</NuxtLink></div>
-      </template>
-      <template v-else>
-        <p>Подписки нет, поэтому цены в каталоге скрыты.</p>
-        <div><NuxtLink to="/tariffs" class="btn">Открыть оптовые цены</NuxtLink></div>
-      </template>
-    </div>
+      <SavingsCard />
+      <SubscriptionPanel />
+      <FamilyPanel />
     </div>
 
     <GarageTab v-else-if="tab === 'garage'" />
     <WatchesTab v-else-if="tab === 'watches'" />
+    <ListsTab v-else-if="tab === 'lists'" />
+    <ReviewsTab v-else-if="tab === 'reviews'" />
 
     <form v-else class="card stack profile" @submit.prevent="save">
       <label class="field">Почта<input class="input" :value="user?.email" disabled /></label>

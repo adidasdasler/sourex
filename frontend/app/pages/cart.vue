@@ -3,7 +3,22 @@ definePageMeta({ middleware: 'auth' })
 
 interface Point { id: string; city: string; address: string; hours: string }
 const { user } = useAuth()
-const { cart, refresh, setQty } = useCart()
+const { cart, refresh, setQty, notes } = useCart()
+const failed = computed(() => notes.value.filter((n) => !n.ok))
+onBeforeUnmount(() => { notes.value = [] })
+
+const share = reactive({ open: false, title: 'Смета', note: '', url: '', error: '', copied: false })
+async function makeEstimate() {
+  share.error = ''
+  try {
+    const e = await api<{ token: string }>('/estimates', { method: 'POST', body: { title: share.title, note: share.note || null } })
+    share.url = `${window.location.origin}/estimate/${e.token}`
+  } catch (e: any) { share.error = e.message }
+}
+async function copy() {
+  await navigator.clipboard?.writeText(share.url).catch(() => {})
+  share.copied = true
+}
 const delivery = ref<{ title: string; price: number | null; points: Point[] }>({ title: '', price: null, points: [] })
 const city = ref('')
 const form = reactive({ point_id: '', recipient_name: user.value?.name || '', recipient_phone: user.value?.phone || '', comment: '' })
@@ -50,7 +65,12 @@ async function checkout() {
       <div><NuxtLink to="/search" class="btn">Найти запчасти</NuxtLink></div>
     </div>
 
-    <div v-else class="layout">
+    <div v-if="failed.length" class="card warn">
+      <b>Не всё удалось добавить:</b>
+      <div v-for="n in failed" :key="n.brand + n.code">{{ n.brand }} {{ n.code }}: {{ n.message }}</div>
+    </div>
+
+    <div v-if="cart.items.length" class="layout">
       <div class="stack">
         <div v-for="i in cart.items" :key="i.id" class="card item">
           <div class="grow">
@@ -58,7 +78,8 @@ async function checkout() {
             <div>{{ i.name }}</div>
             <div class="muted small">
               {{ rub(i.price) }} за шт.
-              <span v-if="i.delivery_days_max != null"> · до {{ i.delivery_days_max }} дн. до отгрузки</span>
+              <span v-if="i.eta_date" class="eta"> · привезём до {{ shortDate(i.eta_date) }}</span>
+              <span v-else-if="i.delivery_days_max != null"> · до {{ i.delivery_days_max }} дн. до отгрузки</span>
               <span v-if="!i.returnable"> · без возврата</span>
             </div>
           </div>
@@ -68,6 +89,25 @@ async function checkout() {
             <button class="btn btn-ghost btn-sm" aria-label="Больше" @click="setQty(i.id, i.qty + i.packing)">+</button>
           </div>
           <b class="sum">{{ rub(i.sum) }}</b>
+        </div>
+
+        <div class="card stack">
+          <div class="row">
+            <div class="grow"><b>Смета для мастера или друга</b><div class="muted small">Ссылка на состав корзины. Оптовые цены по ней видят только подписчики, остальные видят розницу.</div></div>
+            <button v-if="!share.open" class="btn btn-ghost btn-sm" @click="share.open = true">Поделиться</button>
+          </div>
+          <template v-if="share.open">
+            <form v-if="!share.url" class="stack" @submit.prevent="makeEstimate">
+              <label class="field">Название<input v-model="share.title" class="input" maxlength="120" required /></label>
+              <label class="field">Комментарий<input v-model="share.note" class="input" maxlength="1000" placeholder="Например: ТО на 90 000 км" /></label>
+              <div><button class="btn btn-dark btn-sm">Получить ссылку</button></div>
+            </form>
+            <div v-else class="row">
+              <input class="input grow" :value="share.url" readonly @focus="($event.target as HTMLInputElement).select()" />
+              <button class="btn btn-sm" @click="copy">{{ share.copied ? 'Скопировано' : 'Копировать' }}</button>
+            </div>
+            <p v-if="share.error" class="error">{{ share.error }}</p>
+          </template>
         </div>
       </div>
 
@@ -114,6 +154,7 @@ async function checkout() {
 .qty { display: flex; align-items: center; gap: 10px; }
 .sum { min-width: 100px; text-align: right; }
 .small { font-size: 14px; }
+.eta { color: var(--good); font-weight: 600; }
 .lines { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
 .tot { font-weight: 800; font-size: 20px; }
 .saved { margin-top: 6px; background: #e3f1e8; color: var(--good); border-radius: var(--r-sm); padding: 8px 10px; font-size: 14px; }

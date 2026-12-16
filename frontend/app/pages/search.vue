@@ -4,6 +4,32 @@ interface Offer {
   offer_key: string; brand: string; code: string; name: string; price: string | null; retail_price: string
   amount: number; packing: number; delivery_days_min: number | null; delivery_days_max: number | null
   returnable: boolean; rejects_percent: number | null; is_cross: boolean; warehouse: string
+  eta_date: string | null
+  reliability: { orders: number; on_time_percent: number; avg_delay_days: number } | null
+}
+
+const ratings = ref<Record<string, { avg: number; count: number }>>({})
+const reviewBrand = ref('')
+async function loadRatings() {
+  const names = [...new Set(offers.value.map((o) => o.brand.toUpperCase()))]
+  ratings.value = names.length ? await api('/reviews/summary', { query: { brands: names.join(',') } }).catch(() => ({})) as any : {}
+}
+const rate = (b: string) => ratings.value[b.toUpperCase()]
+
+const later = reactive({ lists: [] as { id: string; title: string }[], pick: '', open: false, msg: '' })
+async function saveLater() {
+  later.msg = ''
+  try {
+    if (!later.open) {
+      later.lists = await api('/lists')
+      if (!later.lists.length) later.lists = [await api('/lists', { method: 'POST', body: { title: 'На потом' } })]
+      later.pick = later.lists[0]!.id
+      if (later.lists.length > 1) { later.open = true; return }
+    }
+    await api(`/lists/${later.pick}/items`, { method: 'POST', body: { brand: brand.value, code: code.value } })
+    later.open = false
+    later.msg = `Добавили в «${later.lists.find((l) => l.id === later.pick)?.title}». Следим за ценой.`
+  } catch (e: any) { later.msg = e.message }
 }
 
 const route = useRoute()
@@ -50,6 +76,7 @@ async function load() {
       })
       offers.value = r.offers
       pricesVisible.value = r.prices_visible
+      loadRatings()
     } else {
       brands.value = await api<Brand[]>('/catalog/brands', { query: { code: code.value } })
       if (brands.value.length === 1) {
@@ -74,6 +101,10 @@ function days(o: Offer) {
   if (a === 0 && (b ?? 0) <= 1) return 'Сегодня–завтра'
   return b && b !== a ? `${a}–${b} дн.` : `${a} дн.`
 }
+const eta = (o: Offer) => (o.eta_date ? `до ${shortDate(o.eta_date)}` : days(o))
+const relTitle = (o: Offer) => o.reliability
+  ? `По нашим ${o.reliability.orders} заказам с этого склада: вовремя ${o.reliability.on_time_percent}%, средняя задержка ${o.reliability.avg_delay_days} дн.`
+  : ''
 </script>
 
 <template>
@@ -97,11 +128,20 @@ function days(o: Offer) {
     <template v-else-if="brand">
       <div class="row">
         <h2 class="grow">{{ brand }} {{ code }}</h2>
+        <button v-if="rate(brand)" class="btn btn-ghost btn-sm" @click="reviewBrand = brand.toUpperCase()">★ {{ rate(brand)!.avg }} · отзывы</button>
         <button v-if="pricesVisible" class="btn btn-ghost btn-sm" @click="watchPart">Следить за ценой</button>
+        <button v-if="pricesVisible" class="btn btn-ghost btn-sm" @click="saveLater">На потом</button>
         <NuxtLink :to="{ query: { code } }">Другой бренд</NuxtLink>
       </div>
 
       <p v-if="watchMsg" class="muted">{{ watchMsg }}</p>
+      <div v-if="later.open" class="row">
+        <span>В какой список?</span>
+        <select v-model="later.pick" class="input sel"><option v-for="l in later.lists" :key="l.id" :value="l.id">{{ l.title }}</option></select>
+        <button class="btn btn-sm" @click="saveLater">Добавить</button>
+      </div>
+      <p v-if="later.msg" class="muted">{{ later.msg }} <NuxtLink to="/cabinet?tab=lists">Мои списки</NuxtLink></p>
+      <BrandReviews v-if="reviewBrand" :brand="reviewBrand" @close="reviewBrand = ''" />
       <div v-if="!pricesVisible" class="card gate row">
         <div class="grow">
           <b>Цены видны по подписке</b>
@@ -123,7 +163,9 @@ function days(o: Offer) {
               </div>
               <div>{{ o.name }}</div>
               <div class="row muted small">
-                <span>{{ o.warehouse }}</span><span>{{ o.amount }} шт.</span><span>{{ days(o) }}</span>
+                <span>{{ o.warehouse }}</span><span>{{ o.amount }} шт.</span><span class="eta">{{ eta(o) }}</span>
+                <span v-if="o.reliability" class="rel" :title="relTitle(o)">вовремя {{ o.reliability.on_time_percent }}%</span>
+                <button v-if="rate(o.brand)" class="linkbtn" @click="reviewBrand = o.brand.toUpperCase()">★ {{ rate(o.brand)!.avg }}</button>
                 <span v-if="o.returnable" class="badge badge-good">Возврат</span>
               </div>
               <div v-if="pricesVisible" class="row">
@@ -137,16 +179,18 @@ function days(o: Offer) {
               <thead>
                 <tr>
                   <th>Бренд / артикул</th><th>Название</th><th>Склад</th>
-                  <th class="num">Наличие</th><th class="num">Срок</th><th>Возврат</th><th class="num">В рознице</th><th class="num">Цена</th><th v-if="pricesVisible"></th>
+                  <th class="num">Наличие</th><th class="num">Привезём</th><th>Возврат</th><th class="num">В рознице</th><th class="num">Цена</th><th v-if="pricesVisible"></th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="o in group.list" :key="o.offer_key">
-                  <td><b>{{ o.brand }}</b><div class="muted">{{ o.code }}</div></td>
+                  <td><b>{{ o.brand }}</b><div class="muted">{{ o.code }}</div>
+                    <button v-if="rate(o.brand)" class="linkbtn" :title="`${rate(o.brand)!.count} отзывов`" @click="reviewBrand = o.brand.toUpperCase()">★ {{ rate(o.brand)!.avg }}</button></td>
                   <td>{{ o.name }}</td>
                   <td>{{ o.warehouse }}</td>
                   <td class="num">{{ o.amount }} шт.</td>
-                  <td class="num">{{ days(o) }}</td>
+                  <td class="num"><span class="eta">{{ eta(o) }}</span>
+                    <div v-if="o.reliability" class="rel" :title="relTitle(o)">вовремя {{ o.reliability.on_time_percent }}%</div></td>
                   <td><span v-if="o.returnable" class="badge badge-good">Можно</span><span v-else class="badge">Нет</span></td>
                   <td class="num retail-td">~{{ rub(o.retail_price) }}</td>
                   <td class="num">
@@ -187,5 +231,9 @@ function days(o: Offer) {
   .cards-m { display: flex; flex-direction: column; gap: 8px; }
   .desk { display: none; }
 }
+.eta { color: var(--ink); font-weight: 600; }
+.rel { font-size: 12px; color: var(--good); font-weight: 600; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.sel { width: auto; min-width: 180px; }
 .gate { background: var(--rec); border-color: #f0d3c4; }
 </style>

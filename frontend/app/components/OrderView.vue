@@ -6,7 +6,7 @@ export interface Order {
   delivery_point: { city: string; address: string }
   recipient_name: string; recipient_phone: string; comment: string | null
   created_at: string; paid_at: string | null
-  items: { brand: string; code: string; name: string; qty: number; price: number; returnable: boolean }[]
+  items: { id?: string; brand: string; code: string; name: string; qty: number; price: number; returnable: boolean; eta_date?: string | null }[]
   events: OrderEvent[]
   payment_url?: string | null
   // только в админке
@@ -43,7 +43,7 @@ const dt = (s: string) => new Date(s).toLocaleString('ru-RU', { day: 'numeric', 
       <table class="table">
         <tbody>
           <tr v-for="(i, n) in order.items" :key="n">
-            <td><b>{{ i.brand }} {{ i.code }}</b><div class="muted small">{{ i.name }}<span v-if="!i.returnable"> · без возврата</span></div></td>
+            <td><b>{{ i.brand }} {{ i.code }}</b><div class="muted small">{{ i.name }}<span v-if="!i.returnable"> · без возврата</span><span v-if="i.eta_date && !['ready', 'completed', 'canceled', 'refund_pending', 'refunded'].includes(order.status)" class="eta"> · привезём до {{ shortDate(i.eta_date) }}</span></div></td>
             <td class="num">{{ i.qty }} × {{ rub(i.price) }}</td>
             <td class="num"><b>{{ rub(i.qty * i.price) }}</b></td>
           </tr>
@@ -69,6 +69,7 @@ const dt = (s: string) => new Date(s).toLocaleString('ru-RU', { day: 'numeric', 
 
 <style scoped>
 .small { font-size: 14px; }
+.eta { color: var(--good); font-weight: 600; }
 .saved { color: var(--good); font-weight: 700; }
 .reasons { background: var(--rec); border-radius: var(--r); padding: 10px 14px; }
 .reasons ul { margin: 4px 0 0; padding-left: 20px; }

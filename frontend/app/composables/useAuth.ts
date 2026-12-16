@@ -9,6 +9,8 @@ export interface User {
 export interface SubStatus {
   active: boolean
   active_until: string | null
+  frozen_until?: string | null
+  paid_until?: string | null
 }
 
 export function useAuth() {
