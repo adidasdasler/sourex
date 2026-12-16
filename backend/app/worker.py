@@ -9,6 +9,7 @@ import asyncio
 import logging
 
 from app import models as _models  # noqa: F401  регистрирует все модели
+from app.budget.service import send_alerts
 from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.redis import redis_client
@@ -30,6 +31,8 @@ async def run_once() -> dict:
         result["service_reminders"] = await send_reminders(db)
     async with SessionLocal() as db:
         result["season_tips"] = await send_tips(db)
+    async with SessionLocal() as db:
+        result["budget_alerts"] = await send_alerts(db, redis_client)
     return result
 
 

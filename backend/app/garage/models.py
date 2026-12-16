@@ -22,6 +22,7 @@ class Vehicle(Base):
     title: Mapped[str | None] = mapped_column(String(120))  # «Моя Октавия»
     comment: Mapped[str | None] = mapped_column(String(500))
     mileage_km: Mapped[int | None] = mapped_column(Integer)
+    monthly_budget: Mapped[int | None] = mapped_column(Integer)  # бюджет на машину в месяц
     # бизнес-тариф: чья это машина (клиент сервиса или водитель)
     client_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("business_clients.id", ondelete="SET NULL"), index=True

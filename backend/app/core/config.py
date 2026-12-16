@@ -81,6 +81,12 @@ class Settings(BaseSettings):
     telegram_webhook_secret: str = ""  # часть адреса вебхука, чтобы его не дёргали чужие
     telegram_channel_id: str = ""  # канал с горячими ценами, например @sourex_prices
 
+    # Файлы пользователей (фото к отзывам). В продакшене — постоянный том.
+    media_dir: str = "media"
+    # Кэшбэк баллами: 1 балл = 1 ₽ при оплате подписки (предварительно)
+    points_for_review: int = 50
+    points_for_photo: int = 100
+
     # Push-уведомления в браузере и в приложении (PWA): ключи VAPID, без них выключены
     vapid_public_key: str = ""
     vapid_private_key: str = ""

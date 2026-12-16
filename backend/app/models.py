@@ -16,6 +16,7 @@ from app.lists.models import Estimate, WishItem, WishList  # noqa: F401
 from app.notifications.models import Notification  # noqa: F401
 from app.orders.models import CartItem, Order, OrderEvent, OrderItem  # noqa: F401
 from app.partners.models import Booking, Partner  # noqa: F401
+from app.points.models import PointsEntry  # noqa: F401
 from app.push.models import PushSubscription  # noqa: F401
 from app.reviews.models import Review  # noqa: F401
 from app.selection.models import SelectionRequest  # noqa: F401

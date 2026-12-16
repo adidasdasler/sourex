@@ -4,21 +4,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import models as _models  # noqa: F401  регистрирует все модели
 from app.admin import router as admin
 from app.affiliates import router as affiliates
-from app.diagnosis import router as diagnosis
 from app.api import health
 from app.auth import router as auth
 from app.billing import router as billing
+from app.budget import router as budget
 from app.business import router as business
 from app.calculator import router as calculator
 from app.catalog import router as catalog
 from app.core.config import get_settings
 from app.delivery import router as delivery
+from app.diagnosis import router as diagnosis
 from app.garage import router as garage
 from app.gifts import router as gifts
 from app.lists import router as lists
 from app.notifications import router as notifications
 from app.orders import router as orders
 from app.partners import router as partners
+from app.points import router as points
 from app.public import router as public
 from app.push import router as push
 from app.recognition import router as recognition
@@ -61,6 +63,8 @@ def create_app() -> FastAPI:
     app.include_router(gifts.router, prefix="/api")
     app.include_router(affiliates.router, prefix="/api")
     app.include_router(diagnosis.router, prefix="/api")
+    app.include_router(budget.router, prefix="/api")
+    app.include_router(points.router, prefix="/api")
     app.include_router(notifications.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
     return app

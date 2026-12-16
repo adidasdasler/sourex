@@ -33,6 +33,54 @@ ITEMS = [
 ]
 
 
+PREMIUM_MAKES = {
+    "BMW",
+    "MERCEDES-BENZ",
+    "MERCEDES",
+    "AUDI",
+    "LEXUS",
+    "PORSCHE",
+    "VOLVO",
+    "LAND ROVER",
+    "INFINITI",
+    "JAGUAR",
+    "GENESIS",
+}
+MIDDLE_MAKES = {"TOYOTA", "SKODA", "MAZDA", "NISSAN", "HONDA", "MITSUBISHI", "SUBARU", "FORD"}
+
+
+def car_class_for(make: str | None) -> str:
+    m = (make or "").upper()
+    if m in PREMIUM_MAKES:
+        return "premium"
+    if m in MIDDLE_MAKES:
+        return "middle"
+    return "economy"
+
+
+def typical_cost(title: str, car_class: str) -> int | None:
+    """Типичная цена деталей для работы сервисной книжки (по началу названия)."""
+    idx = list(CLASSES).index(car_class)
+    t = title.lower()
+    keys = [
+        ("масл", 0),
+        ("воздушн", 1),
+        ("салонн", 2),
+        ("свеч", 3),
+        ("тормозная жидк", 4),
+        ("грм", 5),
+        ("колодк", 6),
+        ("диск", 7),
+        ("щётк", 8),
+        ("щетк", 8),
+        ("аккумулятор", 9),
+    ]
+    for k, i in keys:
+        if k in t:
+            return ITEMS[i][3][idx]
+    return None
+
+
 class Line(BaseModel):
     title: str
     per_year: float
