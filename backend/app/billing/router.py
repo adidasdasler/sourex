@@ -75,7 +75,7 @@ async def my_subscription(user: CurrentUser, db: DbSession) -> SubscriptionStatu
 
 
 async def _status(db, user) -> SubscriptionStatus:
-    until = await service.active_until(db, user.id)
+    until = await service.access_until(db, user)
     f = await service.current_freeze(db, user.id)
     return SubscriptionStatus(
         active=until is not None,

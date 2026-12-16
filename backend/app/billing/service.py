@@ -48,6 +48,15 @@ async def active_until(db: AsyncSession, user_id: uuid.UUID) -> datetime | None:
     return ends
 
 
+async def access_until(db: AsyncSession, user: User) -> datetime | None:
+    """Доступ к ценам: своя подписка или место в корпоративной."""
+    from app.corporate.service import seat_until
+
+    own = await active_until(db, user.id)
+    corp = await seat_until(db, user)
+    return max((d for d in (own, corp) if d), default=None)
+
+
 async def settle_freezes(db: AsyncSession, user_id: uuid.UUID) -> None:
     """Закрыть закончившиеся заморозки: сдвинуть подписки на их длительность."""
     t = now()
@@ -207,6 +216,10 @@ async def mark_succeeded(db: AsyncSession, payment_id: uuid.UUID) -> Subscriptio
         from app.gifts.router import on_paid as gift_paid
 
         await gift_paid(db, payment.id)
+    if payment.purpose == "corporate":
+        from app.corporate.service import on_paid as corporate_paid
+
+        await corporate_paid(db, payment.id)
     if payment.purpose == "selection":
         from app.selection.router import on_paid as selection_paid
 

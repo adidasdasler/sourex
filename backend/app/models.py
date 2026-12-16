@@ -15,6 +15,11 @@ from app.clubs.models import (
     GroupBuyJoin,  # noqa: F401
 )
 from app.core.db import Base  # noqa: F401
+from app.corporate.models import (
+    CorporateAccount,  # noqa: F401
+    CorporateOrder,  # noqa: F401
+    CorporateSeat,  # noqa: F401
+)
 from app.garage.models import ServiceTask, Vehicle  # noqa: F401
 from app.gifts.models import GiftCertificate  # noqa: F401
 from app.lists.models import Estimate, WishItem, WishList  # noqa: F401
