@@ -18,6 +18,7 @@ from app.orders.models import CartItem, Order, OrderEvent, OrderItem  # noqa: F4
 from app.partners.models import Booking, Partner  # noqa: F401
 from app.points.models import PointsEntry  # noqa: F401
 from app.push.models import PushSubscription  # noqa: F401
+from app.recalls.models import RecallNotice  # noqa: F401
 from app.reviews.models import Review  # noqa: F401
 from app.selection.models import SelectionRequest  # noqa: F401
 from app.telegram.models import TelegramLink  # noqa: F401

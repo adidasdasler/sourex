@@ -53,13 +53,19 @@ def _step(task) -> timedelta | None:
 
 
 async def forecast(
-    db: AsyncSession, v: Vehicle, months: int = 12, today: date | None = None
+    db: AsyncSession,
+    v: Vehicle,
+    months: int = 12,
+    today: date | None = None,
+    tasks: list | None = None,
 ) -> list[Planned]:
     today = today or datetime.now(UTC).date()
     until = today + timedelta(days=round(months * 30.4))
     cls = car_class_for(v.make)
     out = []
-    for t in await service_book.tasks_of(db, v):
+    if tasks is None:
+        tasks = await service_book.tasks_of(db, v)
+    for t in tasks:
         due = _next_due(t, v.mileage_km, today)
         step = _step(t)
         if due is None or step is None:

@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.redis import redis_client
 from app.garage.service_book import send_reminders
+from app.recalls.service import check_all as check_recalls
 from app.reliability.service import refresh as reliability_refresh
 from app.tips.service import send_tips
 from app.watches.service import check_watches
@@ -33,6 +34,8 @@ async def run_once() -> dict:
         result["season_tips"] = await send_tips(db)
     async with SessionLocal() as db:
         result["budget_alerts"] = await send_alerts(db, redis_client)
+    async with SessionLocal() as db:
+        result["recalls"] = await check_recalls(db)
     return result
 
 

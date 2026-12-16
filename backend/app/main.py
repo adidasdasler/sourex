@@ -10,6 +10,7 @@ from app.billing import router as billing
 from app.budget import router as budget
 from app.business import router as business
 from app.calculator import router as calculator
+from app.carcheck import router as carcheck
 from app.catalog import router as catalog
 from app.core.config import get_settings
 from app.delivery import router as delivery
@@ -23,6 +24,7 @@ from app.partners import router as partners
 from app.points import router as points
 from app.public import router as public
 from app.push import router as push
+from app.recalls import router as recalls
 from app.recognition import router as recognition
 from app.reviews import router as reviews
 from app.selection import router as selection
@@ -64,6 +66,8 @@ def create_app() -> FastAPI:
     app.include_router(affiliates.router, prefix="/api")
     app.include_router(diagnosis.router, prefix="/api")
     app.include_router(budget.router, prefix="/api")
+    app.include_router(carcheck.router, prefix="/api")
+    app.include_router(recalls.router, prefix="/api")
     app.include_router(points.router, prefix="/api")
     app.include_router(notifications.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
