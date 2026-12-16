@@ -2,7 +2,7 @@
 export interface OrderEvent { status: string; status_title: string; note: string | null; at: string }
 export interface Order {
   id: string; number: number; status: string; status_title: string
-  subtotal: number; service_fee: number; delivery_price: number; total: number
+  subtotal: number; service_fee: number; delivery_price: number; total: number; savings: number
   delivery_point: { city: string; address: string }
   recipient_name: string; recipient_phone: string; comment: string | null
   created_at: string; paid_at: string | null
@@ -50,6 +50,7 @@ const dt = (s: string) => new Date(s).toLocaleString('ru-RU', { day: 'numeric', 
           <tr><td>Доставка</td><td></td><td class="num">{{ rub(order.delivery_price) }}</td></tr>
           <tr v-if="order.service_fee"><td>Вознаграждение</td><td></td><td class="num">{{ rub(order.service_fee) }}</td></tr>
           <tr><td><b>Итого</b></td><td></td><td class="num"><b>{{ rub(order.total) }}</b></td></tr>
+          <tr v-if="order.savings && !admin"><td class="saved">Сэкономлено с подпиской</td><td></td><td class="num saved">{{ rub(order.savings) }}</td></tr>
           <tr v-if="admin"><td class="muted">Закупка у поставщика{{ order.supplier_order_id ? ` (№${order.supplier_order_id})` : '' }}</td><td></td><td class="num muted">{{ rub(order.purchase_total) }}</td></tr>
         </tbody>
       </table>
@@ -68,6 +69,7 @@ const dt = (s: string) => new Date(s).toLocaleString('ru-RU', { day: 'numeric', 
 
 <style scoped>
 .small { font-size: 14px; }
+.saved { color: var(--good); font-weight: 700; }
 .reasons { background: var(--rec); border-radius: var(--r); padding: 10px 14px; }
 .reasons ul { margin: 4px 0 0; padding-left: 20px; }
 .hist { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }

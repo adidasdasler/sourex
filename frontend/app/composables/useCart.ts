@@ -1,15 +1,15 @@
 export interface CartItem {
   id: string; brand: string; code: string; name: string; qty: number; packing: number
-  price: number; sum: number; returnable: boolean; delivery_days_max: number | null
+  price: number; retail_price: number; sum: number; returnable: boolean; delivery_days_max: number | null
 }
-export interface Cart { items: CartItem[]; subtotal: number }
+export interface Cart { items: CartItem[]; subtotal: number; savings: number }
 
 export function useCart() {
-  const cart = useState<Cart>('cart', () => ({ items: [], subtotal: 0 }))
+  const cart = useState<Cart>('cart', () => ({ items: [], subtotal: 0, savings: 0 }))
   const count = computed(() => cart.value.items.reduce((n, i) => n + i.qty, 0))
 
   async function refresh() {
-    cart.value = await api<Cart>('/cart').catch(() => ({ items: [], subtotal: 0 }))
+    cart.value = await api<Cart>('/cart').catch(() => ({ items: [], subtotal: 0, savings: 0 }))
   }
   async function add(offer: { brand: string; code: string; offer_key: string }, qty = 1) {
     cart.value = await api<Cart>('/cart', { method: 'POST', body: { ...offer, qty } })

@@ -42,7 +42,7 @@ async function save() {
   <div class="container section stack">
     <h1>Кабинет</h1>
     <div class="tabs">
-      <button v-for="[id, label] in [['orders', 'Заказы'], ['subscription', 'Подписка'], ['garage', 'Гараж'], ['profile', 'Профиль']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">
+      <button v-for="[id, label] in [['orders', 'Заказы'], ['subscription', 'Подписка'], ['garage', 'Гараж'], ['watches', 'Слежу за ценой'], ['profile', 'Профиль']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">
         {{ label }}
       </button>
     </div>
@@ -59,7 +59,9 @@ async function save() {
       </OrderView>
     </div>
 
-    <div v-else-if="tab === 'subscription'" class="card stack">
+    <div v-else-if="tab === 'subscription'" class="subgrid">
+    <SavingsCard />
+    <div class="card stack">
       <template v-if="sub?.active">
         <div><span class="badge badge-good">Активна</span></div>
         <p>Оптовые цены открыты до <b>{{ date(sub.active_until) }}</b>.</p>
@@ -70,8 +72,10 @@ async function save() {
         <div><NuxtLink to="/tariffs" class="btn">Открыть оптовые цены</NuxtLink></div>
       </template>
     </div>
+    </div>
 
     <GarageTab v-else-if="tab === 'garage'" />
+    <WatchesTab v-else-if="tab === 'watches'" />
 
     <form v-else class="card stack profile" @submit.prevent="save">
       <label class="field">Почта<input class="input" :value="user?.email" disabled /></label>
@@ -87,4 +91,6 @@ async function save() {
 <style scoped>
 p { margin: 0; }
 .profile { max-width: 480px; }
+.subgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 800px) { .subgrid { grid-template-columns: 1fr; } }
 </style>

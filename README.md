@@ -19,6 +19,9 @@ uv run uvicorn app.main:app --reload
 
 Всё сразу в контейнерах: `docker compose up --build`.
 
+Фоновый обработчик (слежение за ценой, напоминания о ТО): `uv run python -m app.worker`
+или один проход для cron: `uv run python -m app.worker --once`.
+
 Фронтенд (Nuxt, тема «Графит»), во втором терминале:
 
 ```bash
@@ -51,6 +54,10 @@ uv run pytest
 - `backend/app/garage` — гараж и расшифровка VIN
 - `backend/app/orders` — корзина, заказы, правила ручной проверки, схема денег (`money.py`)
 - `backend/app/delivery` — доставка (пока заглушка с тестовыми ПВЗ)
+- `backend/app/garage/service_book.py` — сервисная книжка: регламент ТО, напоминания, сборка корзины
+- `backend/app/watches` — слежение за ценой и наличием (с бюджетом запросов к поставщику)
+- `backend/app/notifications` — уведомления в кабинете и на почту
+- `backend/app/worker.py` — фоновый обработчик
 - `backend/app/admin` — API админки: заказы, пользователи, подписки, платежи, тарифы
 - `backend/migrations` — миграции Alembic (тарифы заводятся миграцией)
 - `frontend/app/pages` — страницы: главная, поиск, тарифы, вход, кабинет, админка
@@ -69,6 +76,8 @@ uv run pytest
 - `SOUREX_SUBSCRIBER_MARKUP_PERCENT` — наценка к оптовой цене для подписчиков (по умолчанию 0).
 - `SOUREX_AUTOEURO_PAYER_KEY` — плательщик в АвтоЕвро для создания заказов.
 - `SOUREX_REVIEW_*` — правила ручной проверки заказов (первый заказ, сумма, подорожание, отказы, без возврата).
+- `SOUREX_RETAIL_MARKUP_PERCENT` — примерная наценка розницы для счётчика экономии (по умолчанию 35).
+- `SOUREX_WATCH_*` — частота и дневной бюджет проверок отслеживаемых деталей.
 - `SOUREX_MONEY_SCHEME` (`resale` / `agent` / `direct`) и `SOUREX_DELIVERY_PROVIDER` — сменные модули,
   ждут решения по АвтоЕвро.
 

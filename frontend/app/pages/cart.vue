@@ -90,6 +90,7 @@ async function checkout() {
           <div class="row"><span class="grow">Товары</span><span>{{ rub(cart.subtotal) }}</span></div>
           <div class="row"><span class="grow">Доставка</span><span>{{ rub(delivery.price) }}</span></div>
           <div class="row tot"><span class="grow">Итого</span><span>{{ rub(total) }}</span></div>
+          <div v-if="cart.savings" class="saved">С подпиской вы экономите <b>{{ rub(cart.savings) }}</b> против розницы</div>
         </div>
         <div v-if="changes.length" class="card warn">
           <b>Пока вы выбирали, у поставщика изменилось:</b>
@@ -115,6 +116,7 @@ async function checkout() {
 .small { font-size: 14px; }
 .lines { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 4px; }
 .tot { font-weight: 800; font-size: 20px; }
+.saved { margin-top: 6px; background: #e3f1e8; color: var(--good); border-radius: var(--r-sm); padding: 8px 10px; font-size: 14px; }
 .warn { background: var(--rec); border-color: #f0d3c4; padding: 14px; }
 p { margin: 0; }
 </style>

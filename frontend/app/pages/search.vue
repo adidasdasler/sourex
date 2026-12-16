@@ -1,7 +1,7 @@
 <script setup lang="ts">
 interface Brand { brand: string; code: string; name: string }
 interface Offer {
-  offer_key: string; brand: string; code: string; name: string; price: string | null
+  offer_key: string; brand: string; code: string; name: string; price: string | null; retail_price: string
   amount: number; packing: number; delivery_days_min: number | null; delivery_days_max: number | null
   returnable: boolean; rejects_percent: number | null; is_cross: boolean; warehouse: string
 }
@@ -9,6 +9,16 @@ interface Offer {
 const route = useRoute()
 const { user } = useAuth()
 const { add } = useCart()
+const watchMsg = ref('')
+async function watchPart() {
+  watchMsg.value = ''
+  try {
+    await api('/watches', { method: 'POST', body: { brand: brand.value, code: code.value } })
+    watchMsg.value = 'Следим. Сообщим, когда подешевеет или появится в наличии.'
+  } catch (e: any) {
+    watchMsg.value = e.message
+  }
+}
 const added = ref<Record<string, string>>({})
 async function toCart(o: Offer) {
   try {
@@ -87,9 +97,11 @@ function days(o: Offer) {
     <template v-else-if="brand">
       <div class="row">
         <h2 class="grow">{{ brand }} {{ code }}</h2>
+        <button v-if="pricesVisible" class="btn btn-ghost btn-sm" @click="watchPart">Следить за ценой</button>
         <NuxtLink :to="{ query: { code } }">Другой бренд</NuxtLink>
       </div>
 
+      <p v-if="watchMsg" class="muted">{{ watchMsg }}</p>
       <div v-if="!pricesVisible" class="card gate row">
         <div class="grow">
           <b>Цены видны по подписке</b>
@@ -106,7 +118,8 @@ function days(o: Offer) {
           <div class="cards-m">
             <div v-for="o in group.list" :key="o.offer_key" class="card om">
               <div class="row"><b class="grow">{{ o.brand }} {{ o.code }}</b>
-                <b v-if="o.price">{{ rub(o.price) }}</b><span v-else class="price-hidden">0 000 ₽</span>
+                <span class="col-r"><b v-if="o.price">{{ rub(o.price) }}</b><span v-else class="price-hidden">0 000 ₽</span>
+                  <span class="retail">в рознице ~{{ rub(o.retail_price) }}</span></span>
               </div>
               <div>{{ o.name }}</div>
               <div class="row muted small">
@@ -124,7 +137,7 @@ function days(o: Offer) {
               <thead>
                 <tr>
                   <th>Бренд / артикул</th><th>Название</th><th>Склад</th>
-                  <th class="num">Наличие</th><th class="num">Срок</th><th>Возврат</th><th class="num">Цена</th><th v-if="pricesVisible"></th>
+                  <th class="num">Наличие</th><th class="num">Срок</th><th>Возврат</th><th class="num">В рознице</th><th class="num">Цена</th><th v-if="pricesVisible"></th>
                 </tr>
               </thead>
               <tbody>
@@ -135,6 +148,7 @@ function days(o: Offer) {
                   <td class="num">{{ o.amount }} шт.</td>
                   <td class="num">{{ days(o) }}</td>
                   <td><span v-if="o.returnable" class="badge badge-good">Можно</span><span v-else class="badge">Нет</span></td>
+                  <td class="num retail-td">~{{ rub(o.retail_price) }}</td>
                   <td class="num">
                     <b v-if="o.price">{{ rub(o.price) }}</b>
                     <span v-else class="price-hidden" aria-label="Цена скрыта">0 000 ₽</span>
@@ -164,6 +178,9 @@ function days(o: Offer) {
 .brand { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; }
 .brand:hover { border-color: var(--ink); }
 .cards-m { display: none; }
+.retail-td { color: var(--muted); text-decoration: line-through; }
+.col-r { display: flex; flex-direction: column; align-items: flex-end; }
+.retail { font-size: 12px; color: var(--muted); }
 .om { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
 .small { font-size: 14px; gap: 10px; }
 @media (max-width: 720px) {

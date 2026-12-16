@@ -1,7 +1,11 @@
 <script setup lang="ts">
 const { user, canSeePrices, logout } = useAuth()
 const { count, refresh } = useCart()
-watch(user, (u) => u && refresh(), { immediate: true })
+const unread = useState('unread', () => 0)
+async function loadUnread() {
+  unread.value = (await api<{ unread: number }>('/notifications').catch(() => ({ unread: 0 }))).unread
+}
+watch(user, (u) => { if (u) { refresh(); loadUnread() } }, { immediate: true })
 </script>
 
 <template>
@@ -14,6 +18,7 @@ watch(user, (u) => u && refresh(), { immediate: true })
         <NuxtLink v-if="user?.is_admin" to="/admin">Админка</NuxtLink>
       </nav>
       <template v-if="user">
+        <NuxtLink to="/notifications" class="me" aria-label="Уведомления">Уведомления<span v-if="unread" class="cnt">{{ unread }}</span></NuxtLink>
         <NuxtLink to="/cart" class="me">Корзина<span v-if="count" class="cnt">{{ count }}</span></NuxtLink>
         <NuxtLink to="/cabinet" class="me">{{ user.name || user.email }}</NuxtLink>
         <button class="btn btn-ghost btn-sm on-dark" @click="logout">Выйти</button>

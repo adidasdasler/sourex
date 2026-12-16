@@ -1,10 +1,10 @@
 <script setup lang="ts">
 interface Vehicle {
   id: string; vin: string | null; make: string | null; model: string | null
-  year: number | null; engine: string | null; title: string | null; comment: string | null
+  year: number | null; engine: string | null; title: string | null; comment: string | null; mileage_km: number | null
 }
 const list = ref<Vehicle[]>([])
-const form = reactive({ vin: '', title: '', make: '', model: '', year: '' })
+const form = reactive({ vin: '', title: '', make: '', model: '', year: '', mileage_km: '' })
 const error = ref('')
 const busy = ref(false)
 
@@ -17,10 +17,10 @@ async function add() {
   error.value = ''
   busy.value = true
   const body: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(form)) if (String(v).trim()) body[k] = k === 'year' ? Number(v) : String(v).trim()
+  for (const [k, v] of Object.entries(form)) if (String(v).trim()) body[k] = k === 'year' || k === 'mileage_km' ? Number(v) : String(v).trim()
   try {
     await api('/garage', { method: 'POST', body })
-    Object.assign(form, { vin: '', title: '', make: '', model: '', year: '' })
+    Object.assign(form, { vin: '', title: '', make: '', model: '', year: '', mileage_km: '' })
     await load()
   } catch (e: any) {
     error.value = e.message
@@ -44,7 +44,11 @@ async function remove(v: Vehicle) {
         <b>{{ v.title || [v.make, v.model].filter(Boolean).join(' ') || 'Машина' }}</b>
         <div class="muted">{{ [v.make, v.model, v.year].filter(Boolean).join(' · ') }}</div>
         <div v-if="v.vin" class="vin">{{ v.vin }}</div>
-        <button class="btn btn-ghost btn-sm" @click="remove(v)">Удалить</button>
+        <div v-if="v.mileage_km != null" class="muted">Пробег {{ v.mileage_km.toLocaleString('ru-RU') }} км</div>
+        <div class="row">
+          <NuxtLink :to="`/garage/${v.id}`" class="btn btn-dark btn-sm">Сервисная книжка</NuxtLink>
+          <button class="btn btn-ghost btn-sm" @click="remove(v)">Удалить</button>
+        </div>
       </div>
     </div>
     <form class="card stack" @submit.prevent="add">
@@ -56,6 +60,7 @@ async function remove(v: Vehicle) {
         <label class="field">Марка<input v-model="form.make" class="input" /></label>
         <label class="field">Модель<input v-model="form.model" class="input" /></label>
         <label class="field">Год<input v-model="form.year" class="input" inputmode="numeric" maxlength="4" /></label>
+        <label class="field">Пробег, км<input v-model="form.mileage_km" class="input" inputmode="numeric" maxlength="7" /></label>
       </div>
       <div><button class="btn" :disabled="busy">Добавить</button></div>
       <p v-if="error" class="error">{{ error }}</p>
