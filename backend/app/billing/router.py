@@ -21,6 +21,7 @@ class TariffOut(BaseModel):
     hours: int
     price: int
     badge: str | None
+    family_slots: int = 0
 
     model_config = {"from_attributes": True}
 

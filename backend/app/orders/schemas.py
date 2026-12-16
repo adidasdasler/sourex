@@ -62,6 +62,7 @@ class CheckoutOut(BaseModel):
 
 
 class OrderItemOut(BaseModel):
+    id: uuid.UUID
     brand: str
     code: str
     name: str

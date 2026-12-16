@@ -63,6 +63,12 @@ class Settings(BaseSettings):
     freeze_max_days: int = 30
     freeze_days_per_year: int = 60
 
+    # Поиск по фото: "off" или "yandex" (Yandex Vision OCR)
+    ocr_provider: str = "off"
+    yandex_vision_api_key: str = ""
+    yandex_folder_id: str = ""
+    ocr_daily_limit_per_user: int = 30
+
     # Фоновый обработчик и слежение за ценой
     worker_interval_minutes: int = 30
     watch_interval_hours: int = 12  # одну деталь проверяем не чаще

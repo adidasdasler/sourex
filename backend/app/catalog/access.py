@@ -11,4 +11,8 @@ async def can_see_prices(db: AsyncSession, user: User | None) -> bool:
         return False
     if user.is_admin:
         return True
-    return await active_until(db, user.id) is not None
+    if await active_until(db, user.id) is not None:
+        return True
+    from app.family.service import access_via_family
+
+    return await access_via_family(db, user) is not None
