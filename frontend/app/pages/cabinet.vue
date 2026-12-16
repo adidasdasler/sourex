@@ -72,7 +72,6 @@ async function save() {
     <div v-else-if="tab === 'subscription'" class="subgrid">
       <SavingsCard />
       <SubscriptionPanel />
-      <FamilyPanel />
     </div>
 
     <GarageTab v-else-if="tab === 'garage'" />

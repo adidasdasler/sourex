@@ -5,14 +5,11 @@ const candidates = ref<string[]>([])
 const heard = ref('')
 const msg = ref('')
 const listening = ref(false)
-const photoOn = ref(false)
 const voiceOn = ref(false)
-const fileEl = ref<HTMLInputElement | null>(null)
 
-onMounted(async () => {
+onMounted(() => {
   const w = window as any
   voiceOn.value = !!(w.SpeechRecognition || w.webkitSpeechRecognition)
-  photoOn.value = (await api<{ photo: boolean }>('/recognize/status').catch(() => ({ photo: false }))).photo
 })
 
 async function go(c = code.value.trim()) {
@@ -46,20 +43,6 @@ function voice() {
   rec.start()
 }
 
-async function photo(e: Event) {
-  const f = (e.target as HTMLInputElement).files?.[0]
-  if (!f) return
-  msg.value = 'Распознаём…'
-  candidates.value = []
-  const fd = new FormData()
-  fd.append('file', f)
-  try {
-    const r = await api<{ text: string; candidates: string[] }>('/recognize/photo', { method: 'POST', body: fd })
-    msg.value = ''
-    await useCandidates(r)
-  } catch (err: any) { msg.value = err.message }
-  if (fileEl.value) fileEl.value.value = ''
-}
 </script>
 
 <template>
@@ -69,10 +52,6 @@ async function photo(e: Event) {
       <button v-if="voiceOn" type="button" class="btn btn-ghost ico" :class="{ live: listening }" :aria-label="listening ? 'Слушаю' : 'Сказать артикул'" title="Сказать артикул" @click="voice">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
       </button>
-      <label v-if="photoOn" class="btn btn-ghost ico" title="Сфотографировать деталь или шильдик" aria-label="Найти по фото">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
-        <input ref="fileEl" type="file" accept="image/jpeg,image/png" capture="environment" hidden @change="photo" />
-      </label>
       <button class="btn" type="submit">Найти</button>
     </form>
     <div v-if="candidates.length > 1" class="row cand">

@@ -18,7 +18,6 @@ class Tariff(Base):
     badge: Mapped[str | None] = mapped_column(String(32))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     # сколько родственников можно подключить к подписке (0 — обычный тариф)
-    family_slots: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class Payment(Base):

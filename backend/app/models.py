@@ -8,7 +8,6 @@ from app.billing.models import (  # noqa: F401
     Tariff,
 )
 from app.core.db import Base  # noqa: F401
-from app.family.models import FamilyMember  # noqa: F401
 from app.garage.models import ServiceTask, Vehicle  # noqa: F401
 from app.lists.models import Estimate, WishItem, WishList  # noqa: F401
 from app.notifications.models import Notification  # noqa: F401

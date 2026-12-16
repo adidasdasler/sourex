@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     # Наценка к закупочной цене для подписчиков, %. 0 = чистая оптовая цена.
     subscriber_markup_percent: float = 0.0
     # Примерная наценка розничных магазинов к оптовой цене, %: для счётчика экономии
-    retail_markup_percent: float = 35.0
+    retail_markup_percent: float = 30.0
 
     # Заказы: правила ручной проверки
     review_first_order: bool = True
@@ -62,12 +62,6 @@ class Settings(BaseSettings):
     freeze_min_days: int = 7
     freeze_max_days: int = 30
     freeze_days_per_year: int = 60
-
-    # Поиск по фото: "off" или "yandex" (Yandex Vision OCR)
-    ocr_provider: str = "off"
-    yandex_vision_api_key: str = ""
-    yandex_folder_id: str = ""
-    ocr_daily_limit_per_user: int = 30
 
     # Фоновый обработчик и слежение за ценой
     worker_interval_minutes: int = 30
