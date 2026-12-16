@@ -17,6 +17,7 @@ from app.core.config import get_settings
 from app.corporate import router as corporate
 from app.delivery import router as delivery
 from app.diagnosis import router as diagnosis
+from app.export import router as export
 from app.garage import router as garage
 from app.gifts import router as gifts
 from app.installments import router as installments
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     app.include_router(affiliates.router, prefix="/api")
     app.include_router(diagnosis.router, prefix="/api")
     app.include_router(budget.router, prefix="/api")
+    app.include_router(export.router, prefix="/api")
     app.include_router(corporate.router, prefix="/api")
     app.include_router(clubs.router, prefix="/api")
     app.include_router(installments.router, prefix="/api")
