@@ -31,6 +31,10 @@ from app.push.models import PushSubscription  # noqa: F401
 from app.recalls.models import RecallNotice  # noqa: F401
 from app.reviews.models import Review  # noqa: F401
 from app.selection.models import SelectionRequest  # noqa: F401
+from app.stock.models import (
+    StockItem,  # noqa: F401
+    StockMove,  # noqa: F401
+)
 from app.telegram.models import TelegramLink  # noqa: F401
 from app.tips.models import TipSent  # noqa: F401
 from app.watches.models import Watch  # noqa: F401

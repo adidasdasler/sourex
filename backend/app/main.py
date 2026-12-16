@@ -32,6 +32,7 @@ from app.recalls import router as recalls
 from app.recognition import router as recognition
 from app.reviews import router as reviews
 from app.selection import router as selection
+from app.stock import router as stock
 from app.telegram import router as telegram
 from app.tips import router as tips
 from app.watches import router as watches
@@ -70,6 +71,7 @@ def create_app() -> FastAPI:
     app.include_router(affiliates.router, prefix="/api")
     app.include_router(diagnosis.router, prefix="/api")
     app.include_router(budget.router, prefix="/api")
+    app.include_router(stock.router, prefix="/api")
     app.include_router(export.router, prefix="/api")
     app.include_router(corporate.router, prefix="/api")
     app.include_router(clubs.router, prefix="/api")
