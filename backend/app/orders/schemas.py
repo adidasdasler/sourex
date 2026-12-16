@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
@@ -29,6 +29,7 @@ class CartItemOut(BaseModel):
     sum: int
     returnable: bool
     delivery_days_max: int | None
+    eta_date: date | None = None
 
 
 class CartOut(BaseModel):
@@ -69,6 +70,7 @@ class OrderItemOut(BaseModel):
     retail_price: int
     returnable: bool
     delivery_days_max: int | None
+    eta_date: date | None = None
 
     model_config = {"from_attributes": True}
 

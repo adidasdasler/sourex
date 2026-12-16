@@ -1,10 +1,11 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -46,6 +47,7 @@ class CartItem(Base):
     returnable: Mapped[bool] = mapped_column(Boolean)
     rejects_percent: Mapped[float | None] = mapped_column(Float)
     delivery_days_max: Mapped[int | None] = mapped_column(Integer)
+    warehouse: Mapped[str] = mapped_column(String(120), default="", server_default="")
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -103,6 +105,9 @@ class OrderItem(Base):
     returnable: Mapped[bool] = mapped_column(Boolean)
     rejects_percent: Mapped[float | None] = mapped_column(Float)
     delivery_days_max: Mapped[int | None] = mapped_column(Integer)
+    warehouse: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    # дата, которую мы пообещали клиенту при оформлении
+    eta_date: Mapped[date | None] = mapped_column(Date)
 
     order: Mapped[Order] = relationship(back_populates="items")
 

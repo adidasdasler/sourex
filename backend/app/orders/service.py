@@ -25,6 +25,7 @@ from app.core.redis import redis_client
 from app.delivery.providers import get_delivery
 from app.orders.models import CartItem, Order, OrderEvent, OrderItem
 from app.orders.money import get_money_scheme
+from app.reliability.service import eta_date
 from app.suppliers.base import SupplierError, SupplierOffer, SupplierOrderLine
 from app.suppliers.registry import get_supplier
 
@@ -126,6 +127,7 @@ def _fill(item: CartItem, offer: SupplierOffer) -> None:
     item.returnable = offer.returnable
     item.rejects_percent = offer.rejects_percent
     item.delivery_days_max = offer.delivery_days_max
+    item.warehouse = offer.warehouse
 
 
 @dataclass
@@ -317,6 +319,8 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
                 returnable=i.returnable,
                 rejects_percent=i.rejects_percent,
                 delivery_days_max=i.delivery_days_max,
+                warehouse=i.warehouse,
+                eta_date=await eta_date(redis, i.supplier, i.warehouse, i.delivery_days_max),
             )
             for i in items
         ],

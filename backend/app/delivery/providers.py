@@ -42,6 +42,7 @@ _STUB_POINTS = [
 class StubDelivery:
     name = "stub"
     title = "Пункт выдачи"
+    max_days = 3  # от склада поставщика до пункта выдачи, для честной даты
 
     async def points(self, city: str) -> list[PickupPoint]:
         city = city.strip().lower()

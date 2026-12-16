@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.redis import redis_client
 from app.garage.service_book import send_reminders
+from app.reliability.service import refresh as reliability_refresh
 from app.tips.service import send_tips
 from app.watches.service import check_watches
 
@@ -21,6 +22,8 @@ log = logging.getLogger("sourex.worker")
 
 async def run_once() -> dict:
     result = {}
+    async with SessionLocal() as db:
+        result["reliability"] = len(await reliability_refresh(db, redis_client))
     async with SessionLocal() as db:
         result["watches"] = await check_watches(db, redis_client)
     async with SessionLocal() as db:

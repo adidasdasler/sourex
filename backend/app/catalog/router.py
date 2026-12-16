@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from typing import Annotated
 
@@ -9,6 +10,7 @@ from app.catalog import service
 from app.catalog.access import can_see_prices
 from app.catalog.normalize import normalize_code
 from app.core.deps import DbSession, RedisDep
+from app.reliability import service as reliability
 from app.suppliers.base import SupplierError
 from app.suppliers.registry import get_supplier
 
@@ -36,6 +38,8 @@ class OfferOut(BaseModel):
     rejects_percent: float | None
     is_cross: bool
     warehouse: str
+    eta_date: date | None  # «привезём до»
+    reliability: dict | None  # {"orders", "on_time_percent", "avg_delay_days"} или None
 
 
 class OffersOut(BaseModel):
@@ -77,6 +81,7 @@ async def offers(
     except SupplierError as e:
         raise _supplier_error(e) from e
     visible = await can_see_prices(db, user)
+    stats = await reliability.cached(redis)
     found = sorted(found, key=lambda o: (o.is_cross, o.delivery_days_min or 0, o.price))
     return OffersOut(
         prices_visible=visible,
@@ -96,6 +101,10 @@ async def offers(
                 rejects_percent=o.rejects_percent,
                 is_cross=o.is_cross,
                 warehouse=o.warehouse,
+                eta_date=await reliability.eta_date(
+                    redis, o.supplier, o.warehouse, o.delivery_days_max, stats=stats
+                ),
+                reliability=reliability.rating(stats, o.supplier, o.warehouse),
             )
             for o in found
         ],

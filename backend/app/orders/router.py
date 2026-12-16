@@ -34,7 +34,12 @@ def http_error(e: service.OrderError) -> HTTPException:
     return HTTPException(code, {"code": e.code, "message": e.message, "details": e.details})
 
 
-async def _cart_out(db, user) -> CartOut:
+async def _cart_out(db, user, redis=None) -> CartOut:
+    from app.core.redis import redis_client
+    from app.reliability.service import cached, eta_date
+
+    redis = redis or redis_client
+    stats = await cached(redis)
     items = await service.cart(db, user)
     out = [
         CartItemOut(
@@ -49,6 +54,9 @@ async def _cart_out(db, user) -> CartOut:
             sum=i.price * i.qty,
             returnable=i.returnable,
             delivery_days_max=i.delivery_days_max,
+            eta_date=await eta_date(
+                redis, i.supplier, i.warehouse, i.delivery_days_max, stats=stats
+            ),
         )
         for i in items
     ]
