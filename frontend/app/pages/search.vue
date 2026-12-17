@@ -216,13 +216,22 @@ const relTitle = (o: Offer) => o.reliability
     </template>
 
     <template v-else>
-      <h2>Поиск по артикулу</h2>
-      <p class="muted">Введите номер детали. Подбор по VIN появится позже, а пока сохраните машину в гараже.</p>
+      <div class="empty">
+        <h2>Поиск по артикулу</h2>
+        <p class="muted">Номер детали есть на самой детали, на упаковке или в каталоге производителя. Попробуйте один из частых:</p>
+        <div class="chips"><NuxtLink v-for="c in ['OC90', 'GDB3332', 'C2433', 'BKR6E']" :key="c" :to="{ path: '/search', query: { code: c } }" class="chip">{{ c }}</NuxtLink></div>
+        <p class="muted">Номера не знаете? Откройте машину в <NuxtLink to="/cabinet?tab=garage">гараже</NuxtLink> и найдите деталь в каталоге 7zap по VIN, или отправьте задачу в <NuxtLink to="/selection">подбор под ключ</NuxtLink>.</p>
+      </div>
     </template>
   </div>
 </template>
 
 <style scoped>
+.empty { display: flex; flex-direction: column; gap: 12px; max-width: 680px; padding: 24px 0; }
+.empty p { margin: 0; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 18px; padding: 6px 14px; font-weight: 700; color: var(--ink); text-decoration: none; transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.chip:hover { border-color: var(--ink); }
 .brands { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .brand { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; }
 .brand:hover { border-color: var(--ink); }

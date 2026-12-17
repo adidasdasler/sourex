@@ -19,8 +19,6 @@ watch(user, (u) => { loadBiz(); if (u) { refresh(); loadUnread() } }, { immediat
         <NuxtLink to="/selection">Подбор</NuxtLink>
         <NuxtLink to="/diagnosis">Диагностика</NuxtLink>
         <NuxtLink to="/clubs">Клубы</NuxtLink>
-        <NuxtLink to="/services">Сервисы</NuxtLink>
-        <NuxtLink to="/calculator">Калькулятор</NuxtLink>
         <NuxtLink to="/tariffs">Тарифы</NuxtLink>
         <NuxtLink v-if="biz" to="/business">Бизнес</NuxtLink>
         <NuxtLink v-if="user?.is_admin" to="/admin">Админка</NuxtLink>
@@ -42,7 +40,12 @@ watch(user, (u) => { loadBiz(); if (u) { refresh(); loadUnread() } }, { immediat
 .inner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-top: 14px; padding-bottom: 14px; }
 .nav { display: flex; gap: 6px 18px; flex: 1; font-weight: 700; flex-wrap: wrap; }
 .nav a, .me { color: var(--brand-ink); text-decoration: none; font-weight: 700; }
-.nav a.router-link-active { color: #ffb08f; }
+.nav a { position: relative; padding: 4px 0; opacity: 0.86; transition: opacity var(--dur-fast) var(--ease-out); }
+.nav a:hover { opacity: 1; }
+.nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform var(--dur) var(--ease-out); }
+.nav a:hover::after, .nav a.router-link-active::after { transform: scaleX(1); }
+.nav a.router-link-active { opacity: 1; }
+.hdr { position: sticky; top: 0; z-index: 20; }
 .cnt { margin-left: 6px; background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 0 7px; font-size: 13px; }
 .on-dark { color: var(--brand-ink); border-color: rgba(255, 255, 255, 0.25); }
 .on-dark:hover { background: var(--brand-soft); }
