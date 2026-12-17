@@ -49,19 +49,19 @@ async function save() {
 
 <template>
   <div class="container section stack">
-    <h1>Кабинет</h1>
+    <PageHead :kicker="user?.email" title="Кабинет" :lead="sub?.active ? `Подписка до ${date(sub.active_until)}. Оптовые цены открыты.` : 'Подписки нет: цены видны после оформления.'">
+      <template #tabs>
+        <button v-for="[id, label] in [['orders', 'Заказы'], ['subscription', 'Подписка'], ['garage', 'Гараж'], ['lists', 'На потом'], ['watches', 'Слежу за ценой'], ['reviews', 'Отзывы'], ['profile', 'Профиль']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+      </template>
+    </PageHead>
     <TipsCard v-if="tab === 'orders' || tab === 'garage'" />
-    <div class="tabs">
-      <button v-for="[id, label] in [['orders', 'Заказы'], ['subscription', 'Подписка'], ['garage', 'Гараж'], ['lists', 'На потом'], ['watches', 'Слежу за ценой'], ['reviews', 'Отзывы'], ['profile', 'Профиль']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">
-        {{ label }}
-      </button>
-    </div>
 
     <div v-if="tab === 'orders'" class="stack">
       <p v-if="orderError" class="error">{{ orderError }}</p>
-      <div v-if="!orders.length" class="card stack">
-        <p>Заказов пока нет.</p>
-        <div><NuxtLink to="/search" class="btn">Найти запчасти</NuxtLink></div>
+      <div v-if="!orders.length" class="empty">
+        <b>Заказов пока нет</b>
+        <p>Первый заказ проверим вручную, дальше всё идёт автоматически. Статусы и экономию увидите здесь.</p>
+        <NuxtLink to="/search" class="btn">Найти запчасти</NuxtLink>
       </div>
       <OrderView v-for="o in orders" :key="o.id" :order="o">
         <button v-if="o.payment_url" class="btn btn-sm" @click="pay(o)">Оплатить {{ rub(o.total) }}</button>

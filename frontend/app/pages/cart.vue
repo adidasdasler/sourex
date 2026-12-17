@@ -103,10 +103,11 @@ async function checkout() {
 
 <template>
   <div class="container section stack">
-    <h1>Корзина</h1>
-    <div v-if="!cart.items.length" class="card stack">
-      <p>Корзина пуста.</p>
-      <div><NuxtLink to="/search" class="btn">Найти запчасти</NuxtLink></div>
+    <PageHead title="Корзина" :lead="cart.items.length ? 'Проверьте детали, выберите, как получить заказ, и оплатите. Цену доставки покажем до оплаты.' : undefined" />
+    <div v-if="!cart.items.length" class="empty">
+      <b>В корзине пусто</b>
+      <p>Найдите деталь по артикулу или отправьте VIN в подбор, и эксперт соберёт корзину за вас.</p>
+      <div class="row"><NuxtLink to="/search" class="btn">Найти запчасти</NuxtLink><NuxtLink to="/selection" class="btn btn-ghost">Подбор под ключ</NuxtLink></div>
     </div>
 
     <div v-if="failed.length" class="card warn">

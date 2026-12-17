@@ -39,8 +39,7 @@ const statusTitle: Record<string, string> = { pending: 'Ждёт оплаты', 
 
 <template>
   <div class="container section stack">
-    <h1>Подарить подписку</h1>
-    <p class="lead">Подписка Sourex в подарок: оптовые цены на запчасти для любых машин получателя. Хороший подарок водителю на день рождения, Новый год или 23 февраля.</p>
+    <PageHead kicker="В подарок" title="Подарить подписку" lead="Оптовые цены на запчасти для любых машин получателя. Хороший подарок водителю на день рождения, Новый год или 23 февраля." />
     <div class="lay">
       <form class="card stack" @submit.prevent="buy">
         <h2>Купить сертификат</h2>

@@ -8,8 +8,7 @@ const word = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'владелец'
 
 <template>
   <div class="container section stack">
-    <h1>Клубы владельцев</h1>
-    <p class="lead">Владельцы одной марки делятся опытом, смотрят, что чаще берут для их машин, и собирают совместные закупки. Вступить просто: добавьте машину в гараж.</p>
+    <PageHead kicker="Сообщество" title="Клубы владельцев" lead="Владельцы одной марки делятся опытом, смотрят, что чаще берут для их машин, и собирают совместные закупки. Вступить просто: добавьте машину в гараж." />
     <div class="grid">
       <NuxtLink v-for="c in clubs" :key="c.make" :to="`/clubs/${encodeURIComponent(c.make)}`" class="card club">
         <b>{{ c.title }}</b>

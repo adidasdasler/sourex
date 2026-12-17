@@ -143,3 +143,77 @@ table.table { width: 100%; border-collapse: collapse; background: var(--surface)
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
   a.card:hover { transform: none; }
 }
+
+/* ===== Единый каркас страниц =====
+   Каждая страница начинается тёмной полосой PageHead (как герой главной), дальше светлое тело.
+   Полоса во всю ширину без горизонтального скролла: тень-заливка за пределы контейнера. */
+.phead {
+  background: var(--brand); color: var(--brand-ink);
+  box-shadow: 0 0 0 100vmax var(--brand); clip-path: inset(0 -100vmax);
+  margin-top: -40px; padding: 36px 0 40px; margin-bottom: 12px;
+}
+.phead.ph-has-tabs { padding-bottom: 0; }
+.ph-main { display: flex; gap: 32px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+.ph-text { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1 1 520px; }
+.ph-kicker { margin: 0; color: #ffb08f; font-weight: 800; font-size: 14px; letter-spacing: 0.04em; }
+.phead h1 { font-size: clamp(30px, 4.4vw, 48px); letter-spacing: -0.03em; max-width: 22ch; }
+.ph-lead { margin: 0; font-size: 18px; max-width: 60ch; color: rgba(255, 255, 255, 0.78); }
+.ph-lead b { color: #fff; }
+.ph-extra { color: rgba(255, 255, 255, 0.78); width: 100%; max-width: 860px; }
+.ph-extra a, .ph-lead a { color: #fff; }
+.ph-back { color: rgba(255, 255, 255, 0.64); text-decoration: none; font-weight: 700; font-size: 14px; width: fit-content; }
+.ph-back:hover { color: #fff; }
+.ph-aside { flex: 0 1 auto; }
+.ph-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 28px; }
+.ph-tabs .tab { color: rgba(255, 255, 255, 0.64); }
+.ph-tabs .tab:hover { color: #fff; }
+.ph-tabs .tab.active { color: #fff; border-bottom-color: var(--accent); }
+.phead .btn-ghost { border-color: rgba(255, 255, 255, 0.24); color: #fff; }
+.phead .btn-ghost:hover { background: rgba(255, 255, 255, 0.08); }
+.phead .input { border-color: transparent; }
+.phead .muted { color: rgba(255, 255, 255, 0.64); }
+@media (max-width: 640px) {
+  .phead { padding: 24px 0 28px; }
+  .ph-lead { font-size: 16px; }
+  .ph-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 20px; }
+  .ph-tabs .tab { white-space: nowrap; }
+}
+
+/* Заголовок раздела внутри страницы: как на главной, с линией снизу */
+.sec-title { font-size: 20px; font-weight: 800; padding-bottom: 12px; border-bottom: 2px solid var(--ink); margin: 16px 0 4px; }
+.sec-title.plain { border: 0; padding: 0; }
+
+/* Список-строки вместо сетки карточек: заголовок, пояснение, стрелка */
+.rows { display: flex; flex-direction: column; }
+.rows > .rowlink {
+  display: flex; align-items: center; gap: 16px; padding: 16px 2px; border-bottom: 1px solid var(--line);
+  color: inherit; text-decoration: none;
+}
+.rowlink .rl-t { font-weight: 800; }
+.rowlink .rl-d { color: var(--muted); font-size: 14px; }
+.rowlink .rl-arrow { margin-left: auto; color: var(--accent); font-weight: 800; transition: transform var(--dur) var(--ease-out); }
+.rowlink:hover .rl-arrow { transform: translateX(4px); }
+
+/* Пустое состояние: одна мысль и одно действие */
+.empty { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; padding: 28px; border: 1px dashed #c3c7cb; border-radius: var(--r-lg); background: transparent; }
+.empty p { margin: 0; color: var(--muted); max-width: 60ch; }
+.empty b { color: var(--ink); font-size: 18px; }
+
+/* Полоса показателей вместо отдельных плиток */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.stats > * { padding: 18px 20px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.stats > *:last-child { border-right: 0; }
+.stats .st-l { color: var(--muted); font-size: 14px; }
+.stats .st-v { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stats .st-s { color: var(--muted); font-size: 13px; }
+.stats .hot { background: var(--rec); }
+.stats .hot .st-v { color: var(--accent); }
+
+/* Формы в карточке: подпись поля сверху, единые отступы */
+.card h2, .card h3 { margin-bottom: 2px; }
+.card .lead-s { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* Две колонки: основное и боковая панель */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+@media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+.sticky { position: sticky; top: 88px; }

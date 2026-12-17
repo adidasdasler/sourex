@@ -58,24 +58,23 @@ const k = (n: number) => (n ? (n >= 1000 ? `${(n / 1000).toLocaleString('ru-RU',
 
 <template>
   <div class="container section stack">
-    <h1>{{ biz ? profile?.company_name : 'Sourex для бизнеса' }}</h1>
-
-    <div v-if="!biz" class="card stack promo">
-      <p>Бизнес-тариф для автосервисов, частных мастеров, таксопарков и перекупов: база клиентов, все машины и расходы по ним в одном месте, сметы клиентам со своей наценкой и бесплатный подбор под ключ.</p>
-      <div><NuxtLink to="/tariffs#business" class="btn">Посмотреть бизнес-тарифы</NuxtLink></div>
-    </div>
-
-    <template v-else>
-      <div class="tabs">
+    <PageHead v-if="!biz" kicker="Бизнесу" title="Sourex для автосервисов и автопарков" lead="База клиентов, все машины и расходы по ним в одном месте, сметы клиентам со своей наценкой и бесплатный подбор под ключ.">
+      <NuxtLink to="/tariffs#business" class="btn">Посмотреть бизнес-тарифы</NuxtLink>
+    </PageHead>
+    <PageHead v-else kicker="Бизнес-кабинет" :title="profile?.company_name || 'Мой сервис'">
+      <template #tabs>
         <button v-for="[id, label] in [['fleet', 'Машины и расходы'], ['clients', 'Клиенты'], ['stock', 'Склад'], ['export', 'Бухгалтерия'], ['profile', 'Настройки']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
-      </div>
+      </template>
+    </PageHead>
+
+    <template v-if="biz">
       <p v-if="error" class="error">{{ error }}</p>
 
       <template v-if="tab === 'fleet' && fleet">
-        <div class="kpis">
-          <div class="card kpi"><span class="muted">Машин</span><b>{{ fleet.vehicles.length }}</b></div>
-          <div class="card kpi" :class="{ hot: fleet.vehicles.some((v) => v.due) }"><span class="muted">Пора на ТО</span><b>{{ fleet.vehicles.filter((v) => v.due).length }}</b><span class="muted small">ещё {{ fleet.vehicles.filter((v) => !v.due && v.soon).length }} скоро</span></div>
-          <div class="card kpi"><span class="muted">Запчасти за {{ fleet.months.length }} мес.</span><b>{{ rub(fleet.total) }}</b><span v-if="fleet.unassigned" class="muted small">из них {{ rub(fleet.unassigned) }} без привязки к машине</span></div>
+        <div class="stats">
+          <div><span class="st-l">Машин</span><span class="st-v">{{ fleet.vehicles.length }}</span></div>
+          <div :class="{ hot: fleet.vehicles.some((v) => v.due) }"><span class="st-l">Пора на ТО</span><span class="st-v">{{ fleet.vehicles.filter((v) => v.due).length }}</span><span class="st-s">ещё {{ fleet.vehicles.filter((v) => !v.due && v.soon).length }} скоро</span></div>
+          <div><span class="st-l">Запчасти за {{ fleet.months.length }} мес.</span><span class="st-v">{{ rub(fleet.total) }}</span><span v-if="fleet.unassigned" class="st-s">из них {{ rub(fleet.unassigned) }} без привязки к машине</span></div>
         </div>
         <div class="table-wrap">
           <table class="table fleet">

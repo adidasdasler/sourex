@@ -59,17 +59,17 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
 
 <template>
   <div class="container section stack">
-    <h1>Админка</h1>
-    <div v-if="stats" class="kpis">
-      <div class="card kpi" :class="{ hot: stats.orders_need_attention }"><span class="muted">Заказы ждут решения</span><b>{{ stats.orders_need_attention }}</b></div>
-      <div class="card kpi"><span class="muted">Пользователей</span><b>{{ stats.users }}</b></div>
-      <div class="card kpi"><span class="muted">Активных подписок</span><b>{{ stats.active_subscribers }}</b></div>
-      <div class="card kpi"><span class="muted">Подписки за месяц</span><b>{{ rub(stats.revenue_month) }}</b><span class="muted small">оборот заказов {{ rub(stats.orders_turnover_month) }}</span></div>
-      <div class="card kpi"><span class="muted">Запросов к поставщику сегодня</span><b>{{ stats.supplier_requests_today }}</b><span class="muted small">{{ stats.supplier.split('+').every((s) => s.startsWith('mock')) ? 'тестовые данные' : stats.supplier }}</span></div>
-    </div>
-
-    <div class="tabs">
-      <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['selection', 'Подбор'], ['partners', 'Партнёры'], ['growth', 'Блогеры и закупки'], ['returns', 'Возвраты'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+    <PageHead kicker="Управление" title="Админка">
+      <template #tabs>
+        <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['selection', 'Подбор'], ['partners', 'Партнёры'], ['growth', 'Блогеры и закупки'], ['returns', 'Возвраты'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+      </template>
+    </PageHead>
+    <div v-if="stats" class="stats">
+      <div :class="{ hot: stats.orders_need_attention }"><span class="st-l">Заказы ждут решения</span><span class="st-v">{{ stats.orders_need_attention }}</span></div>
+      <div><span class="st-l">Пользователей</span><span class="st-v">{{ stats.users }}</span></div>
+      <div><span class="st-l">Активных подписок</span><span class="st-v">{{ stats.active_subscribers }}</span></div>
+      <div><span class="st-l">Подписки за месяц</span><span class="st-v">{{ rub(stats.revenue_month) }}</span><span class="st-s">оборот заказов {{ rub(stats.orders_turnover_month) }}</span></div>
+      <div><span class="st-l">Запросов к поставщику сегодня</span><span class="st-v">{{ stats.supplier_requests_today }}</span><span class="st-s">{{ stats.supplier.split('+').every((s) => s.startsWith('mock')) ? 'тестовые данные' : stats.supplier }}</span></div>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
 

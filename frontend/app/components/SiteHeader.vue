@@ -30,7 +30,7 @@ watch(user, (u) => { loadBiz(); if (u) { refresh(); loadUnread() } }, { immediat
         <button class="btn btn-ghost btn-sm on-dark" @click="logout">Выйти</button>
       </template>
       <NuxtLink v-else to="/login" class="me">Войти</NuxtLink>
-      <NuxtLink v-if="!canSeePrices" to="/tariffs" class="btn">Открыть оптовые цены</NuxtLink>
+      <NuxtLink v-if="!canSeePrices" to="/tariffs" class="btn cta"><span class="long">Открыть оптовые цены</span><span class="short">Подписка</span></NuxtLink>
     </div>
   </header>
 </template>
@@ -49,4 +49,18 @@ watch(user, (u) => { loadBiz(); if (u) { refresh(); loadUnread() } }, { immediat
 .cnt { margin-left: 6px; background: var(--accent); color: var(--accent-ink); border-radius: 10px; padding: 0 7px; font-size: 13px; }
 .on-dark { color: var(--brand-ink); border-color: rgba(255, 255, 255, 0.25); }
 .on-dark:hover { background: var(--brand-soft); }
+.short { display: none; }
+/* Телефон: логотип и действия в первой строке, меню отдельной строкой с прокруткой */
+@media (max-width: 720px) {
+  .hdr { position: static; }
+  .inner { gap: 10px 14px; padding-top: 10px; padding-bottom: 0; }
+  .inner > :first-child { margin-right: auto; }
+  .nav { order: 10; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 18px; padding: 4px 0 10px; }
+  .nav a { white-space: nowrap; }
+  .nav { mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .cta { height: 36px; padding: 0 14px; font-size: 14px; }
+  .cta .long { display: none; }
+  .cta .short { display: inline; }
+  .me[aria-label="Уведомления"] { display: none; }
+}
 </style>

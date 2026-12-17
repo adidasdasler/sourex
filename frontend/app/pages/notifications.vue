@@ -15,8 +15,8 @@ const icon: Record<string, string> = { price_drop: '↓', back_in_stock: '✓', 
 
 <template>
   <div class="container section stack">
-    <h1>Уведомления</h1>
-    <div v-if="!items.length" class="card muted">Пока ничего. Здесь появятся напоминания о ТО и новости по деталям, за которыми вы следите.</div>
+    <PageHead title="Уведомления" />
+    <div v-if="!items.length" class="empty"><b>Пока тихо</b><p>Здесь появятся напоминания о ТО, ответы по возвратам и новости по деталям, за которыми вы следите.</p></div>
     <div v-for="n in items" :key="n.id" class="card n" :class="{ fresh: !n.read }">
       <span class="ic">{{ icon[n.kind] || '•' }}</span>
       <div class="grow stack gap">
