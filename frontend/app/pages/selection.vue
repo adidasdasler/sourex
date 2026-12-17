@@ -6,7 +6,7 @@ const route = useRoute()
 const cars = ref<V[]>([])
 const list = ref<Req[]>([])
 const price = ref<{ price: number; free: boolean } | null>(null)
-const form = reactive({ vehicle_id: '', vin: '', car: '', description: '', phone: user.value?.phone || '' })
+const form = reactive({ vehicle_id: '', vin: '', car: '', description: (route.query.text as string) || '', phone: user.value?.phone || '' })
 const error = ref('')
 const busy = ref(false)
 async function load() {

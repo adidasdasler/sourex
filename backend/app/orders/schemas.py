@@ -53,6 +53,7 @@ class CheckoutIn(BaseModel):
     comment: str | None = Field(default=None, max_length=500)
     vehicle_id: uuid.UUID | None = None
     return_url: str = "/cabinet?tab=orders"
+    installment: bool = False  # оплатить частями
 
 
 class CheckoutOut(BaseModel):
@@ -60,6 +61,7 @@ class CheckoutOut(BaseModel):
     number: int
     total: int
     confirmation_url: str
+    installment: bool = False
 
 
 class OrderItemOut(BaseModel):

@@ -48,6 +48,15 @@ async def active_until(db: AsyncSession, user_id: uuid.UUID) -> datetime | None:
     return ends
 
 
+async def access_until(db: AsyncSession, user: User) -> datetime | None:
+    """Доступ к ценам: своя подписка или место в корпоративной."""
+    from app.corporate.service import seat_until
+
+    own = await active_until(db, user.id)
+    corp = await seat_until(db, user)
+    return max((d for d in (own, corp) if d), default=None)
+
+
 async def settle_freezes(db: AsyncSession, user_id: uuid.UUID) -> None:
     """Закрыть закончившиеся заморозки: сдвинуть подписки на их длительность."""
     t = now()
@@ -156,14 +165,19 @@ async def create_payment(
 
 
 async def start_checkout(
-    db: AsyncSession, provider: PaymentProvider, user: User, tariff: Tariff, return_url: str
+    db: AsyncSession,
+    provider: PaymentProvider,
+    user: User,
+    tariff: Tariff,
+    return_url: str,
+    amount: int | None = None,
 ) -> Payment:
     return await create_payment(
         db,
         provider,
         user_id=user.id,
         purpose="subscription",
-        amount=tariff.price,
+        amount=tariff.price if amount is None else amount,
         description=f"Подписка Sourex: {tariff.title}",
         return_url=return_url,
         tariff_code=tariff.code,
@@ -190,11 +204,22 @@ async def mark_succeeded(db: AsyncSession, payment_id: uuid.UUID) -> Subscriptio
             ends_at=start + timedelta(hours=tariff.hours),
         )
         db.add(sub)
+        from app.affiliates.service import on_subscription_paid
+
+        await on_subscription_paid(db, payment)
     await db.commit()
     if payment.purpose == "order" and payment.order_id:
         from app.orders.service import on_paid  # избегаем циклического импорта
 
         await on_paid(db, payment.order_id)
+    if payment.purpose == "gift":
+        from app.gifts.router import on_paid as gift_paid
+
+        await gift_paid(db, payment.id)
+    if payment.purpose == "corporate":
+        from app.corporate.service import on_paid as corporate_paid
+
+        await corporate_paid(db, payment.id)
     if payment.purpose == "selection":
         from app.selection.router import on_paid as selection_paid
 

@@ -100,3 +100,4 @@ table.table { width: 100%; border-collapse: collapse; background: var(--surface)
   display: inline-block; filter: blur(5px); user-select: none; font-weight: 800;
 }
 .badge-warn { background: #fff1d6; color: #8a5a00; }
+.badge-bad { background: #fde7e5; color: var(--bad); }

@@ -46,6 +46,13 @@ onMounted(async () => {
 })
 
 const total = computed(() => cart.value.subtotal + (delivery.value.price || 0))
+interface Plan { parts: number; every_days: number; first: number; part: number; overpay: number; title: string }
+const inst = ref<{ available: boolean; provider: string | null; plans: Plan[] } | null>(null)
+const installment = ref(false)
+watch(total, async (t) => {
+  inst.value = t ? await api<typeof inst.value>('/installments/offer', { query: { amount: t } }).catch(() => null) : null
+  if (!inst.value?.available) installment.value = false
+}, { immediate: true })
 
 async function checkout() {
   error.value = ''
@@ -54,7 +61,7 @@ async function checkout() {
   try {
     const r = await api<{ confirmation_url: string; number: number }>('/orders/checkout', {
       method: 'POST',
-      body: { ...form, comment: form.comment || null, vehicle_id: form.vehicle_id || null },
+      body: { ...form, comment: form.comment || null, vehicle_id: form.vehicle_id || null, installment: installment.value },
     })
     await refresh()
     await payByUrl(r.confirmation_url, '/cabinet?tab=orders')
@@ -155,6 +162,10 @@ async function checkout() {
           <div class="row tot"><span class="grow">Итого</span><span>{{ rub(total) }}</span></div>
           <div v-if="cart.savings" class="saved">С подпиской вы экономите <b>{{ rub(cart.savings) }}</b> против розницы</div>
         </div>
+        <label v-if="inst?.available" class="inst">
+          <input v-model="installment" type="checkbox" />
+          <span><b>Оплатить частями</b> · {{ inst.plans[0]!.title }}: сейчас {{ rub(inst.plans[0]!.first) }}, потом {{ inst.plans[0]!.parts - 1 }} × {{ rub(inst.plans[0]!.part) }}<span v-if="!inst.plans[0]!.overpay">, без переплаты</span></span>
+        </label>
         <div v-if="changes.length" class="card warn">
           <b>Пока вы выбирали, у поставщика изменилось:</b>
           <div v-for="c in changes" :key="c.name">
@@ -163,7 +174,7 @@ async function checkout() {
           <div class="muted small">Корзина обновлена. Проверьте и оформите ещё раз.</div>
         </div>
         <p v-else-if="error" class="error">{{ error }}</p>
-        <button class="btn" :disabled="busy || !form.point_id">{{ busy ? 'Проверяем цены…' : 'Оформить и оплатить' }}</button>
+        <button class="btn" :disabled="busy || !form.point_id">{{ busy ? 'Проверяем цены…' : installment ? 'Оформить и оплатить частями' : 'Оформить и оплатить' }}</button>
         <p class="muted small">Перед оплатой мы ещё раз проверим цену и наличие у поставщика.</p>
       </form>
     </div>
@@ -171,6 +182,8 @@ async function checkout() {
 </template>
 
 <style scoped>
+.inst { display: flex; gap: 10px; align-items: flex-start; background: var(--soft); border-radius: var(--r); padding: 10px 12px; font-size: 14px; cursor: pointer; }
+.inst input { margin-top: 3px; accent-color: var(--accent); }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 .item { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }

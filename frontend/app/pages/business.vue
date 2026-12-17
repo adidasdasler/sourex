@@ -4,7 +4,8 @@ interface C { id: string; name: string; phone: string | null; note: string | nul
 interface FV { id: string; label: string; client: string | null; mileage_km: number | null; due: number; soon: number; spent: number; orders: number; by_month: Record<string, number> }
 interface Fleet { months: string[]; vehicles: FV[]; total: number; unassigned: number }
 const { profile, biz, load: loadBiz } = useBusiness()
-const tab = ref('fleet')
+const route = useRoute()
+const tab = ref((route.query.tab as string) || 'fleet')
 const clients = ref<C[]>([])
 const fleet = ref<Fleet | null>(null)
 const error = ref('')
@@ -66,7 +67,7 @@ const k = (n: number) => (n ? (n >= 1000 ? `${(n / 1000).toLocaleString('ru-RU',
 
     <template v-else>
       <div class="tabs">
-        <button v-for="[id, label] in [['fleet', 'Машины и расходы'], ['clients', 'Клиенты'], ['profile', 'Настройки']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+        <button v-for="[id, label] in [['fleet', 'Машины и расходы'], ['clients', 'Клиенты'], ['stock', 'Склад'], ['export', 'Бухгалтерия'], ['profile', 'Настройки']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
       </div>
       <p v-if="error" class="error">{{ error }}</p>
 
@@ -121,6 +122,8 @@ const k = (n: number) => (n ? (n >= 1000 ? `${(n / 1000).toLocaleString('ru-RU',
         </form>
       </template>
 
+      <StockTab v-else-if="tab === 'stock'" />
+      <ExportCard v-else-if="tab === 'export'" />
       <form v-else-if="tab === 'profile'" class="card stack pf" @submit.prevent="saveProfile">
         <label class="field">Кто вы<select v-model="pf.kind" class="input"><option v-for="(t, key) in profile?.kinds" :key="key" :value="key">{{ t }}</option></select></label>
         <label class="field">Название для клиентов<input v-model="pf.company_name" class="input" required minlength="2" maxlength="120" /></label>

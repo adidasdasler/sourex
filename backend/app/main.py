@@ -3,24 +3,36 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import models as _models  # noqa: F401  регистрирует все модели
 from app.admin import router as admin
+from app.affiliates import router as affiliates
 from app.api import health
 from app.auth import router as auth
 from app.billing import router as billing
+from app.budget import router as budget
 from app.business import router as business
 from app.calculator import router as calculator
+from app.carcheck import router as carcheck
 from app.catalog import router as catalog
+from app.clubs import router as clubs
 from app.core.config import get_settings
+from app.corporate import router as corporate
 from app.delivery import router as delivery
+from app.diagnosis import router as diagnosis
+from app.export import router as export
 from app.garage import router as garage
+from app.gifts import router as gifts
+from app.installments import router as installments
 from app.lists import router as lists
 from app.notifications import router as notifications
 from app.orders import router as orders
 from app.partners import router as partners
+from app.points import router as points
 from app.public import router as public
 from app.push import router as push
+from app.recalls import router as recalls
 from app.recognition import router as recognition
 from app.reviews import router as reviews
 from app.selection import router as selection
+from app.stock import router as stock
 from app.telegram import router as telegram
 from app.tips import router as tips
 from app.watches import router as watches
@@ -55,6 +67,18 @@ def create_app() -> FastAPI:
     app.include_router(public.router, prefix="/api")
     app.include_router(push.router, prefix="/api")
     app.include_router(telegram.router, prefix="/api")
+    app.include_router(gifts.router, prefix="/api")
+    app.include_router(affiliates.router, prefix="/api")
+    app.include_router(diagnosis.router, prefix="/api")
+    app.include_router(budget.router, prefix="/api")
+    app.include_router(stock.router, prefix="/api")
+    app.include_router(export.router, prefix="/api")
+    app.include_router(corporate.router, prefix="/api")
+    app.include_router(clubs.router, prefix="/api")
+    app.include_router(installments.router, prefix="/api")
+    app.include_router(carcheck.router, prefix="/api")
+    app.include_router(recalls.router, prefix="/api")
+    app.include_router(points.router, prefix="/api")
     app.include_router(notifications.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
     return app

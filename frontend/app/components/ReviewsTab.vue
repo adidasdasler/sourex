@@ -7,6 +7,20 @@ const open = ref<string | null>(null)
 const form = reactive({ rating: 5, text: '', vehicle_id: '' })
 const error = ref('')
 const done = ref('')
+const photoFor = ref<{ id: string; label: string } | null>(null)
+const photoMsg = ref('')
+async function upload(ev: Event) {
+  const file = (ev.target as HTMLInputElement).files?.[0]
+  if (!file || !photoFor.value) return
+  photoMsg.value = ''
+  const fd = new FormData()
+  fd.append('file', file)
+  try {
+    await $fetch(`/api/reviews/${photoFor.value.id}/photo`, { method: 'POST', body: fd, credentials: 'include' })
+    photoMsg.value = 'Фото добавлено, баллы начислены. Спасибо!'
+    photoFor.value = null
+  } catch (e: any) { photoMsg.value = e?.data?.detail || 'Не получилось загрузить фото' }
+}
 async function load() {
   items.value = await api<R[]>('/reviews/mine/reviewable')
   cars.value = await api<V[]>('/garage').catch(() => [])
@@ -20,8 +34,9 @@ function start(r: R) {
 async function send(r: R) {
   error.value = ''
   try {
-    await api('/reviews', { method: 'POST', body: { order_item_id: r.order_item_id, rating: form.rating, text: form.text, vehicle_id: form.vehicle_id || null } })
-    done.value = `Спасибо! Отзыв о ${r.brand} ${r.code} опубликован.`
+    const rv = await api<{ id: string }>('/reviews', { method: 'POST', body: { order_item_id: r.order_item_id, rating: form.rating, text: form.text, vehicle_id: form.vehicle_id || null } })
+    done.value = `Спасибо! Отзыв о ${r.brand} ${r.code} опубликован, баллы начислены.`
+    photoFor.value = { id: rv.id, label: `${r.brand} ${r.code}` }
     open.value = null
     await load()
   } catch (e: any) { error.value = e.message }
@@ -33,6 +48,11 @@ const carLabel = (v: V) => v.title || [v.make, v.model, v.year].filter(Boolean).
   <div class="stack">
     <p class="muted">Расскажите, как деталь показала себя на вашей машине. Отзывы видят все покупатели в поиске, рядом с брендом.</p>
     <p v-if="done" class="ok">{{ done }}</p>
+    <div v-if="photoFor" class="card row photo">
+      <span class="grow">Добавьте фото {{ photoFor.label }} на машине или в коробке: ещё баллы за пару секунд.</span>
+      <label class="btn btn-sm">Выбрать фото<input type="file" accept="image/jpeg,image/png" hidden @change="upload" /></label>
+    </div>
+    <p v-if="photoMsg" class="muted">{{ photoMsg }}</p>
     <div v-if="!items.length" class="card muted">Здесь появятся детали из полученных заказов.</div>
     <div v-for="r in items" :key="r.order_item_id" class="card stack">
       <div class="row">
@@ -57,6 +77,7 @@ const carLabel = (v: V) => v.title || [v.make, v.model, v.year].filter(Boolean).
 <style scoped>
 p { margin: 0; }
 .small { font-size: 13px; }
+.photo { background: var(--rec); }
 .stars { display: flex; gap: 4px; }
 .star { background: none; border: 0; font-size: 28px; color: var(--line); cursor: pointer; padding: 0; line-height: 1; }
 .star.on { color: var(--accent); }

@@ -26,5 +26,6 @@ class Review(Base):
     text: Mapped[str] = mapped_column(String(2000))
     vehicle_label: Mapped[str | None] = mapped_column(String(120))  # «Kia Rio 2019»
     author_name: Mapped[str] = mapped_column(String(120))
+    photo: Mapped[str | None] = mapped_column(String(64))  # имя файла в media_dir
     hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
