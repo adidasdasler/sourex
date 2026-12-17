@@ -31,6 +31,7 @@ from app.public import router as public
 from app.push import router as push
 from app.recalls import router as recalls
 from app.recognition import router as recognition
+from app.returns import router as returns
 from app.reviews import router as reviews
 from app.selection import router as selection
 from app.stock import router as stock
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(affiliates.router, prefix="/api")
     app.include_router(diagnosis.router, prefix="/api")
     app.include_router(budget.router, prefix="/api")
+    app.include_router(returns.router, prefix="/api")
     app.include_router(fiscal.router, prefix="/api")
     app.include_router(stock.router, prefix="/api")
     app.include_router(export.router, prefix="/api")
