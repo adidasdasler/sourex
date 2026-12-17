@@ -220,7 +220,7 @@ const relTitle = (o: Offer) => o.reliability
         <h2>Поиск по артикулу</h2>
         <p class="muted">Номер детали есть на самой детали, на упаковке или в каталоге производителя. Попробуйте один из частых:</p>
         <div class="chips"><NuxtLink v-for="c in ['OC90', 'GDB3332', 'C2433', 'BKR6E']" :key="c" :to="{ path: '/search', query: { code: c } }" class="chip">{{ c }}</NuxtLink></div>
-        <p class="muted">Номера не знаете? Откройте машину в <NuxtLink to="/cabinet?tab=garage">гараже</NuxtLink> и найдите деталь в каталоге 7zap по VIN, или отправьте задачу в <NuxtLink to="/selection">подбор под ключ</NuxtLink>.</p>
+        <p class="muted">Номера не знаете? Отправьте VIN в <NuxtLink to="/selection">подбор под ключ</NuxtLink>, и эксперт соберёт корзину за вас.</p>
       </div>
     </template>
   </div>
