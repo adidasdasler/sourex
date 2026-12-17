@@ -59,7 +59,17 @@ class Settings(BaseSettings):
     review_non_returnable: bool = True
 
     # Сменные модули, ждут ответа АвтоЕвро
-    money_scheme: str = "resale"  # resale: продаёт ИП; позже direct / agent
+    # agent: ИП — агент покупателя по оферте (решено 2026-12-17); resale / direct — запасные
+    money_scheme: str = "agent"
+    agent_fee_percent: float = (
+        0  # отдельное агентское вознаграждение, % от деталей (ждём бухгалтера)
+    )
+    # Онлайн-касса (54-ФЗ). log — ничего не отправляет, только пишет чеки в базу.
+    fiscal_provider: str = "log"
+    seller_inn: str = ""
+    tax_system: str = "usn_income"  # УСН «доходы» 6 %
+    # Поставщики для чека агента: {"autoeuro": {"name": "...", "inn": "...", "phone": "+7..."}}
+    supplier_info: dict[str, dict[str, str]] = {}
     delivery_provider: str = "stub"  # stub: ПВЗ с фиксированной ценой; позже cdek / yandex
     stub_delivery_price: int = 350
 

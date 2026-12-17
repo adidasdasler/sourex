@@ -481,6 +481,10 @@ async def set_status(db: AsyncSession, order: Order, status: str, note: str | No
         )
     _event(order, status, note, by_admin=True)
     await db.commit()
+    if status == "completed":
+        from app.fiscal.service import on_order_completed
+
+        await on_order_completed(db, order)
     return order
 
 
