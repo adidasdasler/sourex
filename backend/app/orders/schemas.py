@@ -47,7 +47,10 @@ class SavingsOut(BaseModel):
 
 
 class CheckoutIn(BaseModel):
-    point_id: str
+    method: str = "pickup"  # pickup / courier
+    city: str | None = None
+    point_id: str | None = None
+    address: str | None = Field(default=None, max_length=300)
     recipient_name: str = Field(min_length=2, max_length=120)
     recipient_phone: str = Field(pattern=r"^\+7\d{10}$")
     comment: str | None = Field(default=None, max_length=500)

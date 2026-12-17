@@ -72,6 +72,14 @@ class Settings(BaseSettings):
     supplier_info: dict[str, dict[str, str]] = {}
     delivery_provider: str = "stub"  # stub: ПВЗ с фиксированной ценой; позже cdek / yandex
     stub_delivery_price: int = 350
+    # Курьер Яндекс Доставки. Токен — только в переменной окружения.
+    yandex_delivery_token: str = ""
+    # Откуда забирает курьер: {"Пермь": "адрес склада AutoEuro", "Москва": "наш адрес"}
+    delivery_origins: dict[str, str] = {}
+    courier_stub_prices: dict[str, int] = {"Пермь": 400, "Москва": 600}  # без ключа: оценка
+    courier_buffer: int = 0  # ₽ сверху к цене Яндекса (на ожидание, перезаказ)
+    # Контакт отправителя для курьера: {"name": "...", "phone": "+7..."}
+    courier_sender: dict[str, str] = {}
 
     # Заморозка подписки
     freeze_min_days: int = 7

@@ -122,6 +122,9 @@ async def checkout(
             raise HTTPException(422, "Оплата частями недоступна для этой суммы")
     data = service.CheckoutData(
         point_id=body.point_id,
+        method=body.method,
+        city=body.city,
+        address=body.address,
         recipient_name=body.recipient_name,
         recipient_phone=body.recipient_phone,
         comment=body.comment,

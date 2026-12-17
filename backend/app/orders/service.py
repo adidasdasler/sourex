@@ -22,6 +22,7 @@ from app.auth.models import User
 from app.catalog import service as catalog
 from app.core.config import get_settings
 from app.core.redis import redis_client
+from app.delivery import logistics
 from app.delivery.providers import get_delivery
 from app.garage.models import Vehicle
 from app.orders.models import CartItem, Order, OrderEvent, OrderItem
@@ -245,11 +246,14 @@ async def total_savings(db: AsyncSession, user: User) -> dict:
 
 @dataclass
 class CheckoutData:
-    point_id: str
+    point_id: str | None
     recipient_name: str
     recipient_phone: str
     comment: str | None = None
     vehicle_id: uuid.UUID | None = None
+    method: str = "pickup"
+    city: str | None = None
+    address: str | None = None
 
 
 async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutData) -> Order:
@@ -262,9 +266,12 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
         v = await db.get(Vehicle, data.vehicle_id)
         if v is None or v.user_id != user.id:
             raise OrderError("Машина не найдена", "bad_vehicle")
-    delivery = get_delivery()
+    city = data.city
+    if city is None and data.point_id:
+        p = get_delivery().point(data.point_id)
+        city = p.city if p else ""
     try:
-        quote = await delivery.quote(data.point_id)
+        quote = await logistics.quote(city or "", data.method, data.point_id, data.address)
     except ValueError as e:
         raise OrderError(str(e), "bad_point") from e
 
@@ -294,7 +301,6 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
     subtotal = sum(i.price * i.qty for i in items)
     scheme = get_money_scheme()
     fee = scheme.service_fee(subtotal)
-    point = delivery.point(data.point_id)
     order = Order(
         user_id=user.id,
         status="awaiting_payment",
@@ -303,8 +309,8 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
         delivery_price=quote.price,
         total=subtotal + fee + quote.price,
         money_scheme=scheme.code,
-        delivery_provider=delivery.name,
-        delivery_point={"id": point.id, "city": point.city, "address": point.address},
+        delivery_provider=quote.provider,
+        delivery_point=quote.point,
         recipient_name=data.recipient_name,
         recipient_phone=data.recipient_phone,
         comment=data.comment,

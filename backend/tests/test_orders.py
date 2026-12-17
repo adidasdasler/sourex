@@ -192,8 +192,8 @@ async def test_pending_order_has_payment_url(client):
 
 
 async def test_delivery_points(client):
-    r = (await client.get("/api/delivery/points", params={"city": "Пермь"})).json()
-    assert [p["id"] for p in r["points"]] == ["prm-1"] and r["price"] == 350
+    r = (await client.get("/api/delivery/points", params={"city": "Москва"})).json()
+    assert [p["id"] for p in r["points"]] == ["msk-1", "msk-2"] and r["price"] == 350
 
 
 async def test_bad_point(client):
