@@ -12,7 +12,10 @@ const busy = ref(false)
 async function load() {
   if (!user.value) return
   ;[cars.value, list.value, price.value] = await Promise.all([api<V[]>('/garage'), api<Req[]>('/selection'), api<{ price: number; free: boolean }>('/selection/price')])
-  if (!form.vehicle_id && cars.value.length) form.vehicle_id = cars.value[0]!.id
+  const qv = route.query.vehicle as string | undefined
+  if (qv && cars.value.some((c) => c.id === qv)) form.vehicle_id = qv
+  else if (route.query.vin) { form.vehicle_id = ''; form.vin = route.query.vin as string }
+  else if (!form.vehicle_id && cars.value.length) form.vehicle_id = cars.value[0]!.id
 }
 onMounted(async () => { await ensureLoaded(); await load() })
 const label = (v: V) => v.title || [v.make, v.model, v.year].filter(Boolean).join(' ')

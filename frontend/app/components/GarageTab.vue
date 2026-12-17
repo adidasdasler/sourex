@@ -44,6 +44,7 @@ async function remove(v: Vehicle) {
         <b>{{ v.title || [v.make, v.model].filter(Boolean).join(' ') || 'Машина' }}</b>
         <div class="muted">{{ [v.make, v.model, v.year].filter(Boolean).join(' · ') }}</div>
         <div v-if="v.vin" class="vin">{{ v.vin }}</div>
+        <VinCatalog v-if="v.vin" :vin="v.vin" :vehicle-id="v.id" />
         <div v-if="v.mileage_km != null" class="muted">Пробег {{ v.mileage_km.toLocaleString('ru-RU') }} км</div>
         <div class="row">
           <NuxtLink :to="`/garage/${v.id}`" class="btn btn-dark btn-sm">Сервисная книжка</NuxtLink>

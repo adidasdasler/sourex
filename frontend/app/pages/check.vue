@@ -33,6 +33,7 @@ const monthYear = (s: string) => new Date(s).toLocaleDateString('ru-RU', { month
 
     <template v-if="res">
       <h2>{{ [res.make, res.model, res.year].filter(Boolean).join(' ') || 'Машина' }}</h2>
+      <VinCatalog :vin="res.vin" />
       <div class="grid">
         <div class="card stack">
           <h3>На что смотреть</h3>
