@@ -21,23 +21,47 @@ async function copy() {
   await navigator.clipboard?.writeText(share.url).catch(() => {})
   share.copied = true
 }
-const delivery = ref<{ title: string; price: number | null; points: Point[] }>({ title: '', price: null, points: [] })
-const city = ref('')
+interface Method { code: string; title: string; note: string; needs_address: boolean; price_from: number | null; points: Point[] }
+interface Quote { price: number; days_min: number; days_max: number; estimated: boolean }
+const city = ref('Пермь')
+const methods = ref<Method[]>([])
+const quote = ref<Quote | null>(null)
+const quoteErr = ref('')
+const quoting = ref(false)
 const cars = ref<{ id: string; title: string | null; make: string | null; model: string | null; year: number | null }[]>([])
 const carLabel = (v: (typeof cars.value)[number]) => v.title || [v.make, v.model, v.year].filter(Boolean).join(' ')
 const { biz, profile } = useBusiness()
 const clients = ref<{ id: string; name: string }[]>([])
-const form = reactive({ vehicle_id: '', point_id: '', recipient_name: user.value?.name || '', recipient_phone: user.value?.phone || '', comment: '' })
+const form = reactive({ vehicle_id: '', method: 'courier', point_id: '', address: '', recipient_name: user.value?.name || '', recipient_phone: user.value?.phone || '', comment: '' })
 const error = ref('')
 const changes = ref<{ name: string; change: string; old?: number; new?: number }[]>([])
 const busy = ref(false)
 
-async function loadPoints() {
-  delivery.value = await api('/delivery/points', { query: { city: city.value } })
-  if (!delivery.value.points.some((p) => p.id === form.point_id)) form.point_id = delivery.value.points[0]?.id || ''
+const method = computed(() => methods.value.find((m) => m.code === form.method))
+async function loadMethods() {
+  methods.value = (await api<{ methods: Method[] }>('/delivery/options', { query: { city: city.value } })).methods
+  if (!methods.value.some((m) => m.code === form.method)) form.method = methods.value[0]?.code || 'courier'
+  if (form.method === 'pickup' && !method.value?.points.some((p) => p.id === form.point_id)) form.point_id = method.value?.points[0]?.id || ''
+  await recalc()
 }
+let timer: ReturnType<typeof setTimeout> | undefined
+async function recalc() {
+  quote.value = null
+  quoteErr.value = ''
+  if (form.method === 'courier' && form.address.trim().length < 8) return
+  if (form.method === 'pickup' && !form.point_id) return
+  quoting.value = true
+  try {
+    quote.value = await api<Quote>('/delivery/quote', { method: 'POST', body: { city: city.value, method: form.method, point_id: form.point_id || null, address: form.address || null } })
+  } catch (e: any) { quoteErr.value = e.message } finally { quoting.value = false }
+}
+watch(() => form.address, () => { clearTimeout(timer); timer = setTimeout(recalc, 600) })
+watch(() => [form.method, form.point_id], () => {
+  if (form.method === 'pickup' && !form.point_id) form.point_id = method.value?.points[0]?.id || ''
+  recalc()
+})
 onMounted(async () => {
-  await Promise.all([refresh(), loadPoints()])
+  await Promise.all([refresh(), loadMethods()])
   cars.value = await api<typeof cars.value>('/garage').catch(() => [])
   if (biz.value) {
     clients.value = await api<typeof clients.value>('/business/clients').catch(() => [])
@@ -45,7 +69,7 @@ onMounted(async () => {
   }
 })
 
-const total = computed(() => cart.value.subtotal + (delivery.value.price || 0))
+const total = computed(() => cart.value.subtotal + (quote.value?.price || 0))
 interface Plan { parts: number; every_days: number; first: number; part: number; overpay: number; title: string }
 const inst = ref<{ available: boolean; provider: string | null; plans: Plan[] } | null>(null)
 const installment = ref(false)
@@ -61,7 +85,7 @@ async function checkout() {
   try {
     const r = await api<{ confirmation_url: string; number: number }>('/orders/checkout', {
       method: 'POST',
-      body: { ...form, comment: form.comment || null, vehicle_id: form.vehicle_id || null, installment: installment.value },
+      body: { ...form, city: city.value, point_id: form.method === 'pickup' ? form.point_id : null, address: form.method === 'courier' ? form.address : null, comment: form.comment || null, vehicle_id: form.vehicle_id || null, installment: installment.value },
     })
     await refresh()
     await payByUrl(r.confirmation_url, '/cabinet?tab=orders')
@@ -141,13 +165,22 @@ async function checkout() {
       <form class="card stack side" @submit.prevent="checkout">
         <h3>Получение</h3>
         <label class="field">Город
-          <select v-model="city" class="input" @change="loadPoints">
-            <option value="">Все</option><option>Москва</option><option>Пермь</option>
+          <select v-model="city" class="input" @change="loadMethods">
+            <option>Пермь</option><option>Москва</option>
           </select>
         </label>
-        <label class="field">{{ delivery.title || 'Пункт выдачи' }}
+        <div class="methods">
+          <label v-for="m in methods" :key="m.code" class="opt" :class="{ on: form.method === m.code }">
+            <input v-model="form.method" type="radio" :value="m.code" />
+            <span><b>{{ m.title }}</b><span v-if="m.price_from" class="muted"> · от {{ rub(m.price_from) }}</span><br /><span class="muted small">{{ m.note }}</span></span>
+          </label>
+        </div>
+        <label v-if="form.method === 'courier'" class="field">Адрес доставки
+          <input v-model="form.address" class="input" required minlength="8" maxlength="300" placeholder="ул. Ленина, 10, кв. 5" autocomplete="street-address" />
+        </label>
+        <label v-else class="field">Пункт выдачи
           <select v-model="form.point_id" class="input" required>
-            <option v-for="p in delivery.points" :key="p.id" :value="p.id">{{ p.city }}, {{ p.address }}</option>
+            <option v-for="p in method?.points" :key="p.id" :value="p.id">{{ p.address }}</option>
           </select>
         </label>
         <label v-if="cars.length" class="field">Для какой машины
@@ -158,7 +191,9 @@ async function checkout() {
         <label class="field">Комментарий<input v-model="form.comment" class="input" maxlength="500" /></label>
         <div class="lines">
           <div class="row"><span class="grow">Товары</span><span>{{ rub(cart.subtotal) }}</span></div>
-          <div class="row"><span class="grow">Доставка</span><span>{{ rub(delivery.price) }}</span></div>
+          <div class="row"><span class="grow">Доставка<span v-if="quote?.estimated" class="muted small"> (примерно)</span></span>
+            <span v-if="quote">{{ rub(quote.price) }}</span><span v-else-if="quoting" class="muted">считаем…</span><span v-else class="muted small">укажите адрес</span></div>
+          <p v-if="quoteErr" class="error small">{{ quoteErr }}</p>
           <div class="row tot"><span class="grow">Итого</span><span>{{ rub(total) }}</span></div>
           <div v-if="cart.savings" class="saved">С подпиской вы экономите <b>{{ rub(cart.savings) }}</b> против розницы</div>
         </div>
@@ -174,7 +209,7 @@ async function checkout() {
           <div class="muted small">Корзина обновлена. Проверьте и оформите ещё раз.</div>
         </div>
         <p v-else-if="error" class="error">{{ error }}</p>
-        <button class="btn" :disabled="busy || !form.point_id">{{ busy ? 'Проверяем цены…' : installment ? 'Оформить и оплатить частями' : 'Оформить и оплатить' }}</button>
+        <button class="btn" :disabled="busy || !quote">{{ busy ? 'Проверяем цены…' : installment ? 'Оформить и оплатить частями' : 'Оформить и оплатить' }}</button>
         <p class="muted small">Перед оплатой мы ещё раз проверим цену и наличие у поставщика.</p>
       </form>
     </div>
@@ -182,6 +217,10 @@ async function checkout() {
 </template>
 
 <style scoped>
+.methods { display: flex; flex-direction: column; gap: 8px; }
+.opt { display: flex; gap: 10px; align-items: flex-start; border: 2px solid var(--line); border-radius: var(--r); padding: 10px 12px; cursor: pointer; }
+.opt.on { border-color: var(--accent); background: var(--rec); }
+.opt input { margin-top: 4px; accent-color: var(--accent); }
 .inst { display: flex; gap: 10px; align-items: flex-start; background: var(--soft); border-radius: var(--r); padding: 10px 12px; font-size: 14px; cursor: pointer; }
 .inst input { margin-top: 3px; accent-color: var(--accent); }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }

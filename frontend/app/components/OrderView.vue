@@ -3,7 +3,7 @@ export interface OrderEvent { status: string; status_title: string; note: string
 export interface Order {
   id: string; number: number; status: string; status_title: string
   subtotal: number; service_fee: number; delivery_price: number; total: number; savings: number
-  delivery_point: { city: string; address: string }
+  delivery_point: { city: string; address: string; method?: string; claim_id?: string }
   recipient_name: string; recipient_phone: string; comment: string | null
   created_at: string; paid_at: string | null
   items: { id?: string; brand: string; code: string; name: string; qty: number; price: number; returnable: boolean; eta_date?: string | null }[]
@@ -29,7 +29,7 @@ const dt = (s: string) => new Date(s).toLocaleString('ru-RU', { day: 'numeric', 
       <span class="badge" :class="tone[order.status]">{{ order.status_title }}</span>
     </div>
     <div class="muted small">
-      {{ dt(order.created_at) }} · {{ order.delivery_point.city }}, {{ order.delivery_point.address }} ·
+      {{ dt(order.created_at) }} · {{ order.delivery_point.method === 'courier' ? 'Курьер: ' + order.delivery_point.address : order.delivery_point.city + ', ' + order.delivery_point.address }} ·
       {{ order.recipient_name }}, {{ order.recipient_phone }}
       <template v-if="admin"> · {{ order.user_email }}</template>
     </div>

@@ -92,6 +92,7 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
           <button class="btn btn-sm" @click="orderAct(o, 'approve')">{{ o.status === 'review' ? 'Одобрить и заказать' : 'Повторить заказ' }}</button>
           <button class="btn btn-ghost btn-sm" @click="rejectOrder(o)">Отклонить</button>
         </template>
+        <button v-if="(o as any).delivery_point?.method === 'courier' && !(o as any).delivery_point?.claim_id && ['ordered', 'in_transit', 'ready'].includes(o.status)" class="btn btn-sm" @click="orderAct(o, 'courier')">Вызвать курьера</button>
         <button v-for="[st, label] in nextStatus[o.status] || []" :key="st" class="btn btn-dark btn-sm" @click="orderAct(o, 'status', { status: st })">{{ label }}</button>
       </OrderView>
     </template>
