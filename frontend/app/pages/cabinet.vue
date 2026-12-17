@@ -9,6 +9,7 @@ watch(tab, (t) => navigateTo({ query: { tab: t } }, { replace: true }))
 import type { Order } from '~/components/OrderView.vue'
 const orders = ref<Order[]>([])
 const orderError = ref('')
+const myReturns = ref<{ load: () => void } | null>(null)
 async function loadOrders() { orders.value = await api<Order[]>('/orders') }
 watch(tab, (t) => t === 'orders' && loadOrders(), { immediate: true })
 async function cancelOrder(o: Order) {
@@ -67,7 +68,9 @@ async function save() {
         <button v-if="['awaiting_payment', 'review'].includes(o.status)" class="btn btn-ghost btn-sm" @click="cancelOrder(o)">Отменить</button>
         <button v-if="!['awaiting_payment', 'review'].includes(o.status)" class="btn btn-ghost btn-sm" @click="reorder(o)">Заказать снова</button>
         <NuxtLink v-if="['in_transit', 'ready', 'completed'].includes(o.status)" :to="{ path: '/services', query: { kind: 'service', order: o.id } }" class="btn btn-ghost btn-sm">Записаться на установку</NuxtLink>
+        <template #after><ReturnPanel v-if="o.status === 'completed'" :order="o" @done="myReturns?.load()" /></template>
       </OrderView>
+      <MyReturns ref="myReturns" />
     </div>
 
     <div v-else-if="tab === 'subscription'" class="subgrid">

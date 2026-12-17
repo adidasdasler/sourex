@@ -64,6 +64,7 @@ const dt = (s: string) => new Date(s).toLocaleString('ru-RU', { day: 'numeric', 
     </details>
 
     <div class="row"><slot /></div>
+    <slot name="after" />
   </div>
 </template>
 
