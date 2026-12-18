@@ -8,7 +8,7 @@ interface Payment { id: string; user_id: string; tariff_code: string | null; amo
 interface Tariff { code: string; title: string; price: number; badge: string | null }
 
 const { user: me } = useAuth()
-const tab = ref('orders')
+const tab = ref((useRoute().query.tab as string) || 'orders')
 const orders = ref<Order[]>([])
 const orderFilter = ref('review,supplier_error,refund_pending')
 const nextStatus: Record<string, [string, string][]> = {
@@ -62,7 +62,7 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
     <PageHead kicker="Управление" title="Админка">
       <template #aside><a class="btn btn-ghost btn-sm" href="/api/admin/reports/orders?fmt=xlsx">Отчёт по заказам для бухгалтерии</a></template>
       <template #tabs>
-        <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['selection', 'Подбор'], ['partners', 'Партнёры'], ['growth', 'Блогеры и закупки'], ['returns', 'Возвраты'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+        <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['selection', 'Подбор'], ['partners', 'Партнёры'], ['growth', 'Блогеры и закупки'], ['returns', 'Возвраты'], ['accounting', 'Учёт'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
       </template>
     </PageHead>
     <div v-if="stats" class="stats">
@@ -79,6 +79,7 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
     <AdminPartners v-else-if="tab === 'partners'" />
     <AdminGrowth v-else-if="tab === 'growth'" />
     <AdminReturns v-else-if="tab === 'returns'" />
+    <AdminAccounting v-else-if="tab === 'accounting'" />
     <template v-else-if="tab === 'orders'">
       <div class="row">
         <select v-model="orderFilter" class="input sel" @change="loadOrders">
