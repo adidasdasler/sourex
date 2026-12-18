@@ -1,5 +1,6 @@
 import pytest
 
+from app.orders.models import Order
 from app.suppliers.mock import MockSupplier
 from tests.conftest import login
 
@@ -36,6 +37,25 @@ async def order_and_pay(client, offer=GOOD, qty=1):
     body = r.json()
     assert (await client.post(body["confirmation_url"])).status_code == 204
     return (await client.get(f"/api/orders/{body['order_id']}")).json()
+
+
+async def handover_code(order_id) -> str:
+    import uuid
+
+    from app.core.db import SessionLocal
+
+    async with SessionLocal() as s:
+        return (await s.get(Order, uuid.UUID(str(order_id)))).handover_code
+
+
+async def complete(admin, order_id):
+    """Довести заказ до «Выполнен»: в пути, в пункте выдачи, подтверждение кодом получения."""
+    for st in ["in_transit", "ready"]:
+        await admin.post(f"/api/admin/orders/{order_id}/status", json={"status": st})
+    code = await handover_code(order_id)
+    r = await admin.post(f"/api/admin/orders/{order_id}/handover", json={"code": code})
+    assert r.status_code == 200, r.text
+    return r.json()
 
 
 async def switch_to_admin(client):
@@ -83,9 +103,18 @@ async def test_first_order_goes_to_review_then_admin_approves(client):
     assert r.json()["status"] == "ordered"
     assert r.json()["supplier_order_id"].startswith("MOCK-")
 
-    for st in ["in_transit", "ready", "completed"]:
+    for st in ["in_transit", "ready"]:
         r = await client.post(f"/api/admin/orders/{order['id']}/status", json={"status": st})
         assert r.json()["status"] == st
+    bad = await client.post(f"/api/admin/orders/{order['id']}/status", json={"status": "completed"})
+    assert bad.status_code == 400  # выполнен только по коду получения
+    wrong = await client.post(f"/api/admin/orders/{order['id']}/handover", json={"code": "0000000"})
+    assert wrong.status_code == 400
+    r = await client.post(
+        f"/api/admin/orders/{order['id']}/handover",
+        json={"code": await handover_code(order["id"])},
+    )
+    assert r.json()["status"] == "completed" and r.json()["status_title"] == "Выполнен"
     r = await client.post(f"/api/admin/orders/{order['id']}/status", json={"status": "ready"})
     assert r.status_code == 400
 

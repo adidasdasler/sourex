@@ -1,81 +1,137 @@
+from datetime import UTC, datetime
+
 from app.core.config import get_settings
-from tests.test_orders import admin, as_subscriber, order_and_pay, reset_mock  # noqa: F401
+from app.returns.rules import AUTOEURO
+from app.returns.service import _has, add_days, policy_for
+from tests.test_orders import admin, as_subscriber, complete, order_and_pay, reset_mock  # noqa: F401
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 
 
 async def received(client, admin):  # noqa: F811
     order = await order_and_pay(client)
     await admin.post(f"/api/admin/orders/{order['id']}/approve")
-    for st in ["in_transit", "ready", "completed"]:
-        await admin.post(f"/api/admin/orders/{order['id']}/status", json={"status": st})
-    return order
+    await complete(admin, order["id"])
+    return (await client.get(f"/api/orders/{order['id']}")).json()
 
 
-def policies(monkeypatch, **mock):
-    base = {"days": 14, "fee_percent": 10, "defect_days": 365, "text": "Тест", "confirmed": True}
-    monkeypatch.setattr(get_settings(), "return_policies", {"mock": {**base, **mock}})
+async def opts(client, order):
+    o = (await client.get(f"/api/orders/{order['id']}/returns/options")).json()[0]
+    return o, {k["kind"]: k for k in o["kinds"]}
 
 
 async def test_not_before_received(client):
     await as_subscriber(client, "ret1@example.ru")
     order = await order_and_pay(client)
-    opts = (await client.get(f"/api/orders/{order['id']}/returns/options")).json()
-    assert not opts[0]["allowed"] and "после получения" in opts[0]["why"]
+    _, kinds = await opts(client, order)
+    assert not kinds["good"]["allowed"] and "после получения" in kinds["good"]["why"]
 
 
-async def test_return_by_supplier_rules(client, admin, monkeypatch):  # noqa: F811
-    policies(monkeypatch)
+async def test_good_quality_return(client, admin):  # noqa: F811
     await as_subscriber(client, "ret2@example.ru")
     order = await received(client, admin)
     item = order["items"][0]
-    opts = (await client.get(f"/api/orders/{order['id']}/returns/options")).json()
-    o = opts[0]
-    assert o["fee_percent"] == 10 and o["policy_text"] == "Тест"
-    if not item["returnable"]:
-        assert not o["allowed"] and o["defect_only"]
+    o, kinds = await opts(client, order)
+    assert "21 дня" in o["policy_text"] and set(kinds) == set(AUTOEURO["kinds"])
+    good = kinds["good"]
+    body = {"order_id": order["id"], "item_id": item["id"], "qty": 1, "kind": "good"}
+    if not good["allowed"]:
+        assert item["returnable"] is False
         return
-    r = await client.post(
-        "/api/returns",
-        json={"order_id": order["id"], "item_id": item["id"], "qty": 1, "reason": "not_fit"},
-    )
+    days = (datetime.fromisoformat(good["deadline"]) - datetime.now(UTC)).days
+    assert days in ((20, 21) if item["from_stock"] else (9, 10))
+    r = await client.post("/api/returns", json=body)
+    assert r.status_code == 400 and "упаковка" in r.json()["detail"]
+    r = await client.post("/api/returns", json={**body, "confirmed": True})
     assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["amount"] == item["price"] and body["fee"] == -(-item["price"] // 10)
-    assert body["refund"] == body["amount"] - body["fee"] and body["status"] == "new"
-    # дважды ту же штуку не вернуть
-    left = (await client.get(f"/api/orders/{order['id']}/returns/options")).json()[0]
-    assert left["available_qty"] == item["qty"] - 1
-
-    rid = body["id"]
-    bad = await admin.post(f"/api/admin/returns/{rid}", json={"status": "rejected"})
-    assert bad.status_code == 400
-    ok = await admin.post(f"/api/admin/returns/{rid}", json={"status": "approved"})
-    assert ok.json()["status"] == "approved"
+    ret = r.json()
+    assert ret["status"] == "new" and ret["refund"] == item["price"] and ret["fee"] == 0
+    rid = ret["id"]
+    ok = (await admin.post(f"/api/admin/returns/{rid}", json={"status": "approved"})).json()
+    assert ok["status"] == "approved"
+    mine = (await client.get("/api/returns")).json()[0]
+    assert "7 дней" in mine["deadline_note"]
     done = await admin.post(f"/api/admin/returns/{rid}", json={"status": "refunded"})
     assert done.json()["status"] == "refunded"
-    mine = (await client.get("/api/returns")).json()
-    assert mine[0]["status_title"] == "Деньги возвращены"
+
+    rep = await admin.get("/api/admin/reports/orders?fmt=csv")
+    text = rep.content.decode("cp1251")
+    line = next(x for x in text.splitlines() if f";{order['number']};" in x)
+    assert "Выполнен" in line and f";{item['price']};{order['total'] - item['price']}" in line
 
 
-async def test_expired_only_defect(client, admin, monkeypatch):  # noqa: F811
-    policies(monkeypatch, days=0)
+async def test_visible_defect_needs_photos(client, admin):  # noqa: F811
     await as_subscriber(client, "ret3@example.ru")
     order = await received(client, admin)
     item = order["items"][0]
-    o = (await client.get(f"/api/orders/{order['id']}/returns/options")).json()[0]
-    assert not o["allowed"] and o["defect_only"]
-    body = {"order_id": order["id"], "item_id": item["id"], "qty": 1}
-    r = await client.post("/api/returns", json={**body, "reason": "changed_mind"})
-    assert r.status_code == 400
-    r = await client.post("/api/returns", json={**body, "reason": "defect"})
-    assert r.status_code == 400 and "брак" in r.json()["detail"]
-    r = await client.post(
-        "/api/returns", json={**body, "reason": "defect", "comment": "Течёт корпус"}
-    )
-    assert r.status_code == 200 and r.json()["fee"] == 0
+    body = {"order_id": order["id"], "item_id": item["id"], "qty": 1, "kind": "visible_defect"}
+    r = await client.post("/api/returns", json=body)
+    assert r.status_code == 400  # нужно описание
+    r = await client.post("/api/returns", json={**body, "comment": "Трещина на корпусе"})
+    ret = r.json()
+    assert ret["status"] == "docs" and {d["kind"] for d in ret["missing_docs"]} == {
+        "photo_part",
+        "photo_pack",
+    }
+    rid = ret["id"]
+    for kind in ("photo_part", "photo_pack"):
+        r = await client.post(
+            f"/api/returns/{rid}/files?kind={kind}",
+            files={"file": ("p.png", PNG, "image/png")},
+        )
+        assert r.status_code == 200, r.text
+    ret = r.json()
+    assert ret["status"] == "new" and not ret["missing_docs"]
+    f = await client.get(ret["files"][0]["url"])
+    assert f.status_code == 200 and f.content == PNG
+    seen = (await admin.get("/api/admin/returns?status=new")).json()
+    assert any(x["id"] == rid for x in seen)
 
 
-async def test_default_policy_for_unknown_supplier(monkeypatch):
-    from app.returns.service import policy_for
+async def test_hidden_defect_needs_car_and_sto_docs(client, admin):  # noqa: F811
+    await as_subscriber(client, "ret4@example.ru")
+    order = await received(client, admin)
+    item = order["items"][0]
+    body = {
+        "order_id": order["id"],
+        "item_id": item["id"],
+        "qty": 1,
+        "kind": "hidden_defect",
+        "comment": "Течёт после 2 недель",
+    }
+    r = await client.post("/api/returns", json=body)
+    assert r.status_code == 400 and "машину" in r.json()["detail"]
+    car = {
+        "make": "Kia",
+        "model": "Rio",
+        "vin": "Z94CB41AAER123456",
+        "year": 2019,
+        "mileage": 80000,
+    }
+    ret = (await client.post("/api/returns", json={**body, "car": car})).json()
+    assert ret["status"] == "docs" and len(ret["missing_docs"]) == 5
+    assert ret["car"]["vin"] == "Z94CB41AAER123456"
 
-    monkeypatch.setattr(get_settings(), "return_policies", {"*": {"days": 3}})
-    assert policy_for("shate")["days"] == 3 and policy_for("shate")["confirmed"] is False
+
+async def test_handover_qr(client, admin):  # noqa: F811
+    await as_subscriber(client, "ret5@example.ru")
+    order = await order_and_pay(client)
+    assert (await client.get(f"/api/orders/{order['id']}/handover")).status_code == 404
+    await admin.post(f"/api/admin/orders/{order['id']}/approve")
+    await admin.post(f"/api/admin/orders/{order['id']}/status", json={"status": "in_transit"})
+    o = (await client.get(f"/api/orders/{order['id']}")).json()
+    assert o["handover_ready"]
+    h = (await client.get(f"/api/orders/{order['id']}/handover")).json()
+    assert len(h["code"]) == 6 and h["qr_svg"].startswith("<svg")
+
+
+def test_rules_helpers(monkeypatch):
+    pol = policy_for("autoeuro")
+    assert _has("Масло моторное 5W-30", pol["nonreturnable"])
+    assert _has("Фара передняя левая", pol["fragile"])
+    assert _has("Форсунка топливная", pol["sealed"])
+    assert not _has("Фильтр масляный", pol["fragile"])
+    fri = datetime(2026, 12, 18, 12, tzinfo=UTC)  # пятница
+    assert add_days(fri, 2, working=True).weekday() == 1  # вторник
+    monkeypatch.setattr(get_settings(), "return_policies", {"shate": {"handover_days": 3}})
+    assert policy_for("shate")["handover_days"] == 3 and policy_for("x")["handover_days"] == 7

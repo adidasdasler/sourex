@@ -28,6 +28,7 @@ class CartItemOut(BaseModel):
     retail_price: int
     sum: int
     returnable: bool
+    from_stock: bool = False
     delivery_days_max: int | None
     eta_date: date | None = None
 
@@ -76,6 +77,7 @@ class OrderItemOut(BaseModel):
     price: int
     retail_price: int
     returnable: bool
+    from_stock: bool = False
     delivery_days_max: int | None
     eta_date: date | None = None
 
@@ -109,6 +111,7 @@ class OrderOut(BaseModel):
     events: list[OrderEventOut]
     payment_url: str | None = None
     vehicle_id: uuid.UUID | None = None
+    handover_ready: bool = False  # есть код получения: показать QR в кабинете
 
 
 class AdminOrderOut(OrderOut):
@@ -138,6 +141,7 @@ def order_out(order, cls=OrderOut, **extra) -> OrderOut:
         created_at=order.created_at,
         paid_at=order.paid_at,
         vehicle_id=order.vehicle_id,
+        handover_ready=bool(order.handover_code) and order.status in ("in_transit", "ready"),
         items=[OrderItemOut.model_validate(i) for i in order.items],
         events=[
             OrderEventOut(

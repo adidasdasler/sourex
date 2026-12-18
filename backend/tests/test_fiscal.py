@@ -1,7 +1,7 @@
 from app.core.config import get_settings
 from tests.conftest import login
 from tests.test_billing import buy
-from tests.test_orders import admin, as_subscriber, order_and_pay, reset_mock  # noqa: F401
+from tests.test_orders import admin, as_subscriber, complete, order_and_pay, reset_mock  # noqa: F401
 
 
 async def receipts(admin):  # noqa: F811
@@ -32,8 +32,7 @@ async def test_order_agent_receipts(client, admin, monkeypatch):  # noqa: F811
     assert not any(i["name"] == "Агентское вознаграждение" for i in pre["items"])
 
     await admin.post(f"/api/admin/orders/{order['id']}/approve")
-    for st in ["in_transit", "ready", "completed"]:
-        await admin.post(f"/api/admin/orders/{order['id']}/status", json={"status": st})
+    await complete(admin, order["id"])
     mine = [x for x in await receipts(admin) if x["email"] == "r2@example.ru"]
     st = next(x for x in mine if x["stage"] == "settlement")
     assert st["items"][0]["payment_method"] == "full_payment" and st["total"] == pre["total"]

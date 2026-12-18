@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     mail_from: str = "Sourex <no-reply@sourex.ru>"
+    site_url: str = "https://sourex.ru"  # адрес сайта для ссылок в письмах и QR
 
     # АвтоЕвро. Без ключа работает тестовый поставщик с выдуманными данными.
     autoeuro_api_key: str = ""
@@ -104,18 +105,9 @@ class Settings(BaseSettings):
     # Кэшбэк баллами: 1 балл = 1 ₽ при оплате подписки (предварительно)
     points_for_review: int = 50
     points_for_photo: int = 100
-    # Правила возврата по поставщику: возврат проверяется по правилам того поставщика,
-    # у которого был заказ. confirmed=False: условия ещё не сверены с договором, и каждая
-    # заявка идёт на ручную проверку. Ключ "*": правила для поставщика без своих правил.
-    return_policies: dict[str, dict] = {
-        "*": {
-            "days": 7,
-            "fee_percent": 0,
-            "defect_days": 365,
-            "confirmed": False,
-            "text": "Условия возврата уточняются. Заявку рассмотрим вручную.",
-        },
-    }
+    # Правила возврата по поставщику заказа (app/returns/rules.py). Пусто: правила АвтоЕвро.
+    # Можно переопределить поля для поставщика, например {"shate": {...}}.
+    return_policies: dict[str, dict] = {}
     corporate_seat_price: int = 390  # ₽ за место в месяц (предложение, ждёт подтверждения)
     installments: str = "demo"  # demo / none; банк подключим отдельно
 

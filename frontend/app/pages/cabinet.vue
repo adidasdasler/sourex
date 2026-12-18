@@ -49,7 +49,7 @@ async function save() {
 
 <template>
   <div class="container section stack">
-    <PageHead :kicker="user?.email" title="Кабинет" :lead="sub?.active ? `Подписка до ${date(sub.active_until)}. Оптовые цены открыты.` : 'Подписки нет: цены видны после оформления.'">
+    <PageHead :kicker="user?.email" title="Кабинет" :lead="sub?.active ? `Оптовые цены открыты до ${date(sub.active_until)}` : 'Подписки нет: цены видны после оформления.'">
       <template #tabs>
         <button v-for="[id, label] in [['orders', 'Заказы'], ['subscription', 'Подписка'], ['garage', 'Гараж'], ['lists', 'На потом'], ['watches', 'Слежу за ценой'], ['reviews', 'Отзывы'], ['profile', 'Профиль']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
       </template>
@@ -65,6 +65,7 @@ async function save() {
       </div>
       <OrderView v-for="o in orders" :key="o.id" :order="o">
         <button v-if="o.payment_url" class="btn btn-sm" @click="pay(o)">Оплатить {{ rub(o.total) }}</button>
+        <HandoverCode v-if="o.handover_ready" :order-id="o.id" />
         <button v-if="['awaiting_payment', 'review'].includes(o.status)" class="btn btn-ghost btn-sm" @click="cancelOrder(o)">Отменить</button>
         <button v-if="!['awaiting_payment', 'review'].includes(o.status)" class="btn btn-ghost btn-sm" @click="reorder(o)">Заказать снова</button>
         <NuxtLink v-if="['in_transit', 'ready', 'completed'].includes(o.status)" :to="{ path: '/services', query: { kind: 'service', order: o.id } }" class="btn btn-ghost btn-sm">Записаться на установку</NuxtLink>

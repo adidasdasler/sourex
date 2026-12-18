@@ -25,9 +25,12 @@ class ReturnRequest(Base):
     )
     supplier: Mapped[str] = mapped_column(String(32))
     qty: Mapped[int] = mapped_column(Integer)
-    reason: Mapped[str] = mapped_column(String(16))  # defect | not_fit | changed_mind
+    reason: Mapped[str] = mapped_column(String(16))  # вид заявки, см. rules.py
+    car: Mapped[dict | None] = mapped_column(JSON)  # машина для скрытого брака
+    # загруженные фото и документы: [{"kind": "photo_part", "name": "файл", "title": "..."}]
+    files: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     comment: Mapped[str | None] = mapped_column(String(1000))
-    # new | approved | rejected | refunded
+    # docs (ждём документы) | new | approved | rejected | refunded
     status: Mapped[str] = mapped_column(String(16), default="new", index=True)
     policy: Mapped[dict] = mapped_column(JSON)
     amount: Mapped[int] = mapped_column(Integer)  # стоимость позиций, ₽

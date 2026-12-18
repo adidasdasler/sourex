@@ -14,9 +14,9 @@ const orderFilter = ref('review,supplier_error,refund_pending')
 const nextStatus: Record<string, [string, string][]> = {
   ordered: [['in_transit', 'В пути'], ['canceled', 'Отменить']],
   in_transit: [['ready', 'Пришёл в ПВЗ']],
-  ready: [['completed', 'Получен']],
   refund_pending: [['canceled', 'Деньги вернули']],
 }
+const codes = reactive<Record<string, string>>({})
 async function loadOrders() { orders.value = await api<Order[]>('/admin/orders', { query: orderFilter.value ? { status: orderFilter.value } : {} }) }
 async function orderAct(o: Order, path: string, body?: unknown) {
   error.value = ''
@@ -60,6 +60,7 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
 <template>
   <div class="container section stack">
     <PageHead kicker="Управление" title="Админка">
+      <template #aside><a class="btn btn-ghost btn-sm" href="/api/admin/reports/orders?fmt=xlsx">Отчёт по заказам для бухгалтерии</a></template>
       <template #tabs>
         <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['selection', 'Подбор'], ['partners', 'Партнёры'], ['growth', 'Блогеры и закупки'], ['returns', 'Возвраты'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
       </template>
@@ -95,6 +96,10 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
         </template>
         <button v-if="(o as any).delivery_point?.method === 'courier' && !(o as any).delivery_point?.claim_id && ['ordered', 'in_transit', 'ready'].includes(o.status)" class="btn btn-sm" @click="orderAct(o, 'courier')">Вызвать курьера</button>
         <button v-for="[st, label] in nextStatus[o.status] || []" :key="st" class="btn btn-dark btn-sm" @click="orderAct(o, 'status', { status: st })">{{ label }}</button>
+        <form v-if="['in_transit', 'ready'].includes(o.status)" class="row" @submit.prevent="orderAct(o, 'handover', { code: codes[o.id] })">
+          <input v-model="codes[o.id]" class="input code" inputmode="numeric" maxlength="6" placeholder="Код клиента" aria-label="Код получения" />
+          <button class="btn btn-sm">Выдан по коду</button>
+        </form>
       </OrderView>
     </template>
 
@@ -170,4 +175,5 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
 .sel { width: auto; min-width: 140px; }
 .actions { justify-content: flex-end; flex-wrap: nowrap; }
 p { margin: 0; }
+.code { width: 150px; height: 36px; }
 </style>

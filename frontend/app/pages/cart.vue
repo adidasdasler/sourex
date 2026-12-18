@@ -191,7 +191,8 @@ async function checkout() {
         <label class="field">Телефон<input v-model="form.recipient_phone" class="input" required placeholder="+79991234567" pattern="\+7\d{10}" /></label>
         <label class="field">Комментарий<input v-model="form.comment" class="input" maxlength="500" /></label>
         <div class="lines">
-          <div class="row"><span class="grow">Товары</span><span>{{ rub(cart.subtotal) }}</span></div>
+          <div class="row"><span class="grow">Детали<span class="muted small"> · оплата поставщику</span></span><span>{{ rub(cart.subtotal) }}</span></div>
+          <div class="row"><span class="grow">Агентское вознаграждение</span><span class="muted small">входит в подписку</span></div>
           <div class="row"><span class="grow">Доставка<span v-if="quote?.estimated" class="muted small"> (примерно)</span></span>
             <span v-if="quote">{{ rub(quote.price) }}</span><span v-else-if="quoting" class="muted">считаем…</span><span v-else class="muted small">укажите адрес</span></div>
           <p v-if="quoteErr" class="error small">{{ quoteErr }}</p>
