@@ -9,6 +9,7 @@ import asyncio
 import logging
 
 from app import models as _models  # noqa: F401  регистрирует все модели
+from app.accounting.service import send_reminders as tax_reminders
 from app.budget.service import send_alerts
 from app.core.config import get_settings
 from app.core.db import SessionLocal
@@ -39,6 +40,8 @@ async def run_once() -> dict:
         result["recalls"] = await check_recalls(db)
     async with SessionLocal() as db:
         result["stock_reorder"] = await stock_auto_reorder(db, redis_client)
+    async with SessionLocal() as db:
+        result["tax_reminders"] = await tax_reminders(db, redis_client)
     return result
 
 

@@ -208,6 +208,9 @@ async def mark_succeeded(db: AsyncSession, payment_id: uuid.UUID) -> Subscriptio
 
         await on_subscription_paid(db, payment)
     await db.commit()
+    from app.fiscal.service import on_payment as fiscal_on_payment
+
+    await fiscal_on_payment(db, payment)
     if payment.purpose == "order" and payment.order_id:
         from app.orders.service import on_paid  # избегаем циклического импорта
 

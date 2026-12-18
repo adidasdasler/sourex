@@ -9,18 +9,18 @@ async function copy() { await navigator.clipboard.writeText(s.value!.link); copi
 
 <template>
   <div class="container section stack">
-    <h1>Партнёрская программа</h1>
+    <PageHead kicker="Блогерам" title="Партнёрская программа" />
     <template v-if="s">
       <p class="lead">Ваш промокод <b>{{ s.code }}</b> даёт подписчикам скидку {{ s.discount_percent }}% на первую подписку, а вам — {{ s.percent }}% с их оплат в течение года.</p>
       <div class="card stack">
         <span class="muted">Ссылка для описания видео или поста</span>
         <div class="row"><input class="input grow" :value="s.link" readonly @focus="($event.target as HTMLInputElement).select()" /><button class="btn btn-sm" @click="copy">{{ copied ? 'Скопировано' : 'Копировать' }}</button></div>
       </div>
-      <div class="kpis">
-        <div class="card kpi"><span class="muted">Пришли по ссылке</span><b>{{ s.referrals }}</b></div>
-        <div class="card kpi"><span class="muted">Оплатили</span><b>{{ s.paying }}</b></div>
-        <div class="card kpi"><span class="muted">Заработано всего</span><b>{{ rub(s.earned) }}</b></div>
-        <div class="card kpi"><span class="muted">К выплате</span><b>{{ rub(s.unpaid) }}</b></div>
+      <div class="stats">
+        <div><span class="st-l">Пришли по ссылке</span><span class="st-v">{{ s.referrals }}</span></div>
+        <div><span class="st-l">Оплатили</span><span class="st-v">{{ s.paying }}</span></div>
+        <div><span class="st-l">Заработано всего</span><span class="st-v">{{ rub(s.earned) }}</span></div>
+        <div><span class="st-l">К выплате</span><span class="st-v">{{ rub(s.unpaid) }}</span></div>
       </div>
       <p class="muted">Выплаты раз в месяц. Реквизиты для выплаты пришлите в поддержку.</p>
     </template>

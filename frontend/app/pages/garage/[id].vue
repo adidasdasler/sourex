@@ -103,14 +103,14 @@ const every = (t: Task) => [t.interval_km && `${t.interval_km.toLocaleString('ru
 
 <template>
   <div v-if="book" class="container section stack">
-    <NuxtLink to="/cabinet?tab=garage">← Гараж</NuxtLink>
-    <div class="row">
-      <h1 class="grow">{{ carName }}</h1>
-      <form class="row" @submit.prevent="saveMileage">
-        <label class="field inline">Пробег, км<input v-model="mileage" class="input km" inputmode="numeric" maxlength="7" /></label>
-        <button class="btn btn-dark">Обновить</button>
-      </form>
-    </div>
+    <PageHead :back="{ to: '/cabinet?tab=garage', label: 'Гараж' }" kicker="Сервисная книжка" :title="carName">
+      <template #aside>
+        <form class="row" @submit.prevent="saveMileage">
+          <label class="field inline">Пробег, км<input v-model="mileage" class="input km" inputmode="numeric" maxlength="7" /></label>
+          <button class="btn">Обновить</button>
+        </form>
+      </template>
+    </PageHead>
     <BudgetCard :vehicle-id="id" :make="book.vehicle.make" />
     <p class="muted">Сервисная книжка: отмечайте выполненные работы, и мы напомним о следующих в кабинете и на почту. Интервалы типовые, их можно поменять.</p>
 

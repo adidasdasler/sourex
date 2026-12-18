@@ -8,15 +8,15 @@ interface Payment { id: string; user_id: string; tariff_code: string | null; amo
 interface Tariff { code: string; title: string; price: number; badge: string | null }
 
 const { user: me } = useAuth()
-const tab = ref('orders')
+const tab = ref((useRoute().query.tab as string) || 'orders')
 const orders = ref<Order[]>([])
 const orderFilter = ref('review,supplier_error,refund_pending')
 const nextStatus: Record<string, [string, string][]> = {
   ordered: [['in_transit', 'В пути'], ['canceled', 'Отменить']],
   in_transit: [['ready', 'Пришёл в ПВЗ']],
-  ready: [['completed', 'Получен']],
   refund_pending: [['canceled', 'Деньги вернули']],
 }
+const codes = reactive<Record<string, string>>({})
 async function loadOrders() { orders.value = await api<Order[]>('/admin/orders', { query: orderFilter.value ? { status: orderFilter.value } : {} }) }
 async function orderAct(o: Order, path: string, body?: unknown) {
   error.value = ''
@@ -59,17 +59,18 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
 
 <template>
   <div class="container section stack">
-    <h1>Админка</h1>
-    <div v-if="stats" class="kpis">
-      <div class="card kpi" :class="{ hot: stats.orders_need_attention }"><span class="muted">Заказы ждут решения</span><b>{{ stats.orders_need_attention }}</b></div>
-      <div class="card kpi"><span class="muted">Пользователей</span><b>{{ stats.users }}</b></div>
-      <div class="card kpi"><span class="muted">Активных подписок</span><b>{{ stats.active_subscribers }}</b></div>
-      <div class="card kpi"><span class="muted">Подписки за месяц</span><b>{{ rub(stats.revenue_month) }}</b><span class="muted small">оборот заказов {{ rub(stats.orders_turnover_month) }}</span></div>
-      <div class="card kpi"><span class="muted">Запросов к поставщику сегодня</span><b>{{ stats.supplier_requests_today }}</b><span class="muted small">{{ stats.supplier.split('+').every((s) => s.startsWith('mock')) ? 'тестовые данные' : stats.supplier }}</span></div>
-    </div>
-
-    <div class="tabs">
-      <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['selection', 'Подбор'], ['partners', 'Партнёры'], ['growth', 'Блогеры и закупки'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+    <PageHead kicker="Управление" title="Админка">
+      <template #aside><a class="btn btn-ghost btn-sm" href="/api/admin/reports/orders?fmt=xlsx">Отчёт по заказам для бухгалтерии</a></template>
+      <template #tabs>
+        <button v-for="[id, label] in [['orders', 'Заказы'], ['users', 'Пользователи'], ['analytics', 'Аналитика'], ['selection', 'Подбор'], ['partners', 'Партнёры'], ['growth', 'Блогеры и закупки'], ['returns', 'Возвраты'], ['accounting', 'Учёт'], ['payments', 'Платежи'], ['tariffs', 'Тарифы']]" :key="id" class="tab" :class="{ active: tab === id }" @click="tab = id!">{{ label }}</button>
+      </template>
+    </PageHead>
+    <div v-if="stats" class="stats">
+      <div :class="{ hot: stats.orders_need_attention }"><span class="st-l">Заказы ждут решения</span><span class="st-v">{{ stats.orders_need_attention }}</span></div>
+      <div><span class="st-l">Пользователей</span><span class="st-v">{{ stats.users }}</span></div>
+      <div><span class="st-l">Активных подписок</span><span class="st-v">{{ stats.active_subscribers }}</span></div>
+      <div><span class="st-l">Подписки за месяц</span><span class="st-v">{{ rub(stats.revenue_month) }}</span><span class="st-s">оборот заказов {{ rub(stats.orders_turnover_month) }}</span></div>
+      <div><span class="st-l">Запросов к поставщику сегодня</span><span class="st-v">{{ stats.supplier_requests_today }}</span><span class="st-s">{{ stats.supplier.split('+').every((s) => s.startsWith('mock')) ? 'тестовые данные' : stats.supplier }}</span></div>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
 
@@ -77,6 +78,8 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
     <AdminSelection v-else-if="tab === 'selection'" />
     <AdminPartners v-else-if="tab === 'partners'" />
     <AdminGrowth v-else-if="tab === 'growth'" />
+    <AdminReturns v-else-if="tab === 'returns'" />
+    <AdminAccounting v-else-if="tab === 'accounting'" />
     <template v-else-if="tab === 'orders'">
       <div class="row">
         <select v-model="orderFilter" class="input sel" @change="loadOrders">
@@ -92,7 +95,12 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
           <button class="btn btn-sm" @click="orderAct(o, 'approve')">{{ o.status === 'review' ? 'Одобрить и заказать' : 'Повторить заказ' }}</button>
           <button class="btn btn-ghost btn-sm" @click="rejectOrder(o)">Отклонить</button>
         </template>
+        <button v-if="(o as any).delivery_point?.method === 'courier' && !(o as any).delivery_point?.claim_id && ['ordered', 'in_transit', 'ready'].includes(o.status)" class="btn btn-sm" @click="orderAct(o, 'courier')">Вызвать курьера</button>
         <button v-for="[st, label] in nextStatus[o.status] || []" :key="st" class="btn btn-dark btn-sm" @click="orderAct(o, 'status', { status: st })">{{ label }}</button>
+        <form v-if="['in_transit', 'ready'].includes(o.status)" class="row" @submit.prevent="orderAct(o, 'handover', { code: codes[o.id] })">
+          <input v-model="codes[o.id]" class="input code" inputmode="numeric" maxlength="6" placeholder="Код клиента" aria-label="Код получения" />
+          <button class="btn btn-sm">Выдан по коду</button>
+        </form>
       </OrderView>
     </template>
 
@@ -168,4 +176,5 @@ const statusLabel: Record<string, string> = { pending: 'Ожидает', succeed
 .sel { width: auto; min-width: 140px; }
 .actions { justify-content: flex-end; flex-wrap: nowrap; }
 p { margin: 0; }
+.code { width: 150px; height: 36px; }
 </style>

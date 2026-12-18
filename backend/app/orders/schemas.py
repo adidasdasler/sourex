@@ -28,6 +28,7 @@ class CartItemOut(BaseModel):
     retail_price: int
     sum: int
     returnable: bool
+    from_stock: bool = False
     delivery_days_max: int | None
     eta_date: date | None = None
 
@@ -47,7 +48,10 @@ class SavingsOut(BaseModel):
 
 
 class CheckoutIn(BaseModel):
-    point_id: str
+    method: str = "pickup"  # pickup / courier
+    city: str | None = None
+    point_id: str | None = None
+    address: str | None = Field(default=None, max_length=300)
     recipient_name: str = Field(min_length=2, max_length=120)
     recipient_phone: str = Field(pattern=r"^\+7\d{10}$")
     comment: str | None = Field(default=None, max_length=500)
@@ -73,6 +77,7 @@ class OrderItemOut(BaseModel):
     price: int
     retail_price: int
     returnable: bool
+    from_stock: bool = False
     delivery_days_max: int | None
     eta_date: date | None = None
 
@@ -106,6 +111,7 @@ class OrderOut(BaseModel):
     events: list[OrderEventOut]
     payment_url: str | None = None
     vehicle_id: uuid.UUID | None = None
+    handover_ready: bool = False  # есть код получения: показать QR в кабинете
 
 
 class AdminOrderOut(OrderOut):
@@ -135,6 +141,7 @@ def order_out(order, cls=OrderOut, **extra) -> OrderOut:
         created_at=order.created_at,
         paid_at=order.paid_at,
         vehicle_id=order.vehicle_id,
+        handover_ready=bool(order.handover_code) and order.status in ("in_transit", "ready"),
         items=[OrderItemOut.model_validate(i) for i in order.items],
         events=[
             OrderEventOut(

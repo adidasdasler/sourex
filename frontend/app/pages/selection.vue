@@ -12,7 +12,10 @@ const busy = ref(false)
 async function load() {
   if (!user.value) return
   ;[cars.value, list.value, price.value] = await Promise.all([api<V[]>('/garage'), api<Req[]>('/selection'), api<{ price: number; free: boolean }>('/selection/price')])
-  if (!form.vehicle_id && cars.value.length) form.vehicle_id = cars.value[0]!.id
+  const qv = route.query.vehicle as string | undefined
+  if (qv && cars.value.some((c) => c.id === qv)) form.vehicle_id = qv
+  else if (route.query.vin) { form.vehicle_id = ''; form.vin = route.query.vin as string }
+  else if (!form.vehicle_id && cars.value.length) form.vehicle_id = cars.value[0]!.id
 }
 onMounted(async () => { await ensureLoaded(); await load() })
 const label = (v: V) => v.title || [v.make, v.model, v.year].filter(Boolean).join(' ')
@@ -34,10 +37,9 @@ const tone: Record<string, string> = { done: 'badge-good', new: 'badge-accent', 
 
 <template>
   <div class="container section stack">
-    <h1>Подбор под ключ</h1>
+    <PageHead kicker="Подбор по VIN" title="Подбор под ключ" lead="Эксперт подберёт детали по VIN, проверит совместимость и пришлёт готовую корзину. Вам останется нажать «Заказать»." />
     <div class="lay">
       <div class="stack">
-        <p class="lead">Опишите, что случилось или что нужно на ТО. Эксперт по VIN подберёт детали, проверит совместимость и пришлёт готовую корзину. Вам останется нажать «Заказать».</p>
         <ol class="how">
           <li>Выберите машину из гаража или укажите VIN.</li>
           <li>Опишите задачу: «ТО на 60 000», «стучит спереди справа», «скрипят тормоза».</li>

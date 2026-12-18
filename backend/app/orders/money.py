@@ -1,8 +1,10 @@
 """Схема денег: кто продаёт клиенту и из чего складывается итог.
 Сменный модуль, ждёт ответа АвтоЕвро и бухгалтера.
 
-- resale (сейчас): ИП покупает у АвтоЕвро и перепродаёт клиенту; клиент платит ИП.
-- agent: ИП — агент покупателя, берёт вознаграждение (service_fee_percent).
+- agent (решено): ИП — агент покупателя по оферте. Деньги за детали проходят транзитом,
+  в чеке деталь идёт с признаком агента. Вознаграждение входит в подписку; отдельный
+  процент — настройка agent_fee_percent, по умолчанию 0 %.
+- resale: ИП покупает у АвтоЕвро и перепродаёт клиенту; клиент платит ИП.
 - direct: АвтоЕвро продаёт клиенту напрямую, ИП зарабатывает только на подписке.
 """
 
@@ -25,10 +27,14 @@ class MoneyScheme:
 
 SCHEMES = {
     "resale": MoneyScheme("resale", "Продажа от ИП", Decimal(0)),
-    "agent": MoneyScheme("agent", "Агент покупателя", Decimal(3)),
+    "agent": MoneyScheme("agent", "Агент покупателя", Decimal(0)),
     "direct": MoneyScheme("direct", "Продажа напрямую от поставщика", Decimal(0)),
 }
 
 
 def get_money_scheme() -> MoneyScheme:
-    return SCHEMES[get_settings().money_scheme]
+    s = get_settings()
+    scheme = SCHEMES[s.money_scheme]
+    if scheme.code == "agent":
+        return MoneyScheme("agent", scheme.title, Decimal(str(s.agent_fee_percent)))
+    return scheme

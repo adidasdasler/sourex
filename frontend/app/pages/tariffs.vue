@@ -53,8 +53,7 @@ async function buy(code: string) {
 
 <template>
   <div class="container section stack">
-    <h1>Тарифы</h1>
-    <p class="muted">Подписка открывает оптовые цены во всём каталоге. Новая подписка продлевает текущую, дни не сгорают.</p>
+    <PageHead kicker="Подписка" title="Одна подписка на весь каталог" lead="Оптовые цены на все детали и для любого числа машин. Новая подписка продлевает текущую, дни не сгорают." />
     <div v-if="sub?.active" class="card ok-card">
       Подписка активна до <b>{{ date(sub.active_until) }}</b>.
       <span v-if="paid"> Оплата прошла, спасибо!</span>
@@ -67,13 +66,13 @@ async function buy(code: string) {
       <span v-if="promoInfo" class="ok">Промокод от «{{ promoInfo.name }}»: −{{ promoInfo.discount_percent }}% на первую подписку</span>
       <span v-if="promoErr" class="error">{{ promoErr }}</span>
     </form>
-    <div class="extras">
-      <NuxtLink to="/gift" class="card extra"><b>Подарить подписку</b><span class="muted">Сертификат на 1–12 месяцев с поздравлением</span></NuxtLink>
-      <NuxtLink to="/corporate" class="card extra"><b>Для компании</b><span class="muted">Доступ сотрудникам, один счёт на всех</span></NuxtLink>
+    <div class="rows extras">
+      <NuxtLink to="/gift" class="rowlink"><div><div class="rl-t">Подарить подписку</div><div class="rl-d">Сертификат на 1–12 месяцев с поздравлением</div></div><span class="rl-arrow">→</span></NuxtLink>
+      <NuxtLink to="/corporate" class="rowlink"><div><div class="rl-t">Для компании</div><div class="rl-d">Доступ сотрудникам, один счёт на всех</div></div><span class="rl-arrow">→</span></NuxtLink>
     </div>
 
     <template v-if="business.length">
-      <h2 id="business">Для автосервисов, автопарков и перекупов</h2>
+      <h2 id="business" class="sec-title">Для автосервисов, автопарков и перекупов</h2>
       <div class="biz">
         <ul class="perks">
           <li><b>Клиенты и их машины.</b> Ведите базу клиентов или водителей, машины в одном гараже, до 500 машин.</li>
@@ -89,11 +88,9 @@ async function buy(code: string) {
 
 <style scoped>
 .promo .input { max-width: 200px; }
-.extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-.extra { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); }
-.extra:hover { border-color: var(--ink); }
+.extras { max-width: 640px; }
 .ok-card { background: #e3f1e8; border-color: #bfdcc9; }
-h2 { margin: 24px 0 0; }
+h2.sec-title { margin-top: 32px; font-size: 24px; }
 .biz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 860px) { .biz { grid-template-columns: 1fr; } }
 .perks { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }

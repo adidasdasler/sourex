@@ -122,6 +122,9 @@ async def checkout(
             raise HTTPException(422, "Оплата частями недоступна для этой суммы")
     data = service.CheckoutData(
         point_id=body.point_id,
+        method=body.method,
+        city=body.city,
+        address=body.address,
         recipient_name=body.recipient_name,
         recipient_phone=body.recipient_phone,
         comment=body.comment,
@@ -184,6 +187,22 @@ async def my_orders(user: CurrentUser, db: DbSession) -> list[OrderOut]:
 async def my_order(order_id: uuid.UUID, user: CurrentUser, db: DbSession) -> OrderOut:
     order = await _own(db, user, order_id)
     return order_out(order, payment_url=await _payment_url(db, order))
+
+
+@router.get("/orders/{order_id}/handover")
+async def handover(order_id: uuid.UUID, user: CurrentUser, db: DbSession) -> dict:
+    """Код получения и QR: клиент показывает их при выдаче. Сотрудник сканирует QR
+    телефоном и подтверждает выдачу в один шаг."""
+    import segno
+
+    from app.core.config import get_settings
+
+    order = await _own(db, user, order_id)
+    if order.status not in ("in_transit", "ready") or not order.handover_code:
+        raise HTTPException(404, "Код появится, когда заказ передадут в доставку")
+    url = f"{get_settings().site_url}/handover?o={order.id}&c={order.handover_code}"
+    svg = segno.make(url, error="m").svg_inline(scale=5, border=2, dark="#15181b", light="#ffffff")
+    return {"code": order.handover_code, "qr_svg": svg}
 
 
 @router.post("/orders/{order_id}/reorder")

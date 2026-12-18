@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     mail_from: str = "Sourex <no-reply@sourex.ru>"
+    site_url: str = "https://sourex.ru"  # адрес сайта для ссылок в письмах и QR
 
     # АвтоЕвро. Без ключа работает тестовый поставщик с выдуманными данными.
     autoeuro_api_key: str = ""
@@ -59,9 +60,27 @@ class Settings(BaseSettings):
     review_non_returnable: bool = True
 
     # Сменные модули, ждут ответа АвтоЕвро
-    money_scheme: str = "resale"  # resale: продаёт ИП; позже direct / agent
+    # agent: ИП — агент покупателя по оферте (решено 2026-12-17); resale / direct — запасные
+    money_scheme: str = "agent"
+    agent_fee_percent: float = (
+        0  # отдельное агентское вознаграждение, % от деталей (ждём бухгалтера)
+    )
+    # Онлайн-касса (54-ФЗ). log — ничего не отправляет, только пишет чеки в базу.
+    fiscal_provider: str = "log"
+    seller_inn: str = ""
+    tax_system: str = "usn_income"  # УСН «доходы» 6 %
+    # Поставщики для чека агента: {"autoeuro": {"name": "...", "inn": "...", "phone": "+7..."}}
+    supplier_info: dict[str, dict[str, str]] = {}
     delivery_provider: str = "stub"  # stub: ПВЗ с фиксированной ценой; позже cdek / yandex
     stub_delivery_price: int = 350
+    # Курьер Яндекс Доставки. Токен — только в переменной окружения.
+    yandex_delivery_token: str = ""
+    # Откуда забирает курьер: {"Пермь": "адрес склада AutoEuro", "Москва": "наш адрес"}
+    delivery_origins: dict[str, str] = {}
+    courier_stub_prices: dict[str, int] = {"Пермь": 400, "Москва": 600}  # без ключа: оценка
+    courier_buffer: int = 0  # ₽ сверху к цене Яндекса (на ожидание, перезаказ)
+    # Контакт отправителя для курьера: {"name": "...", "phone": "+7..."}
+    courier_sender: dict[str, str] = {}
 
     # Заморозка подписки
     freeze_min_days: int = 7
@@ -86,6 +105,16 @@ class Settings(BaseSettings):
     # Кэшбэк баллами: 1 балл = 1 ₽ при оплате подписки (предварительно)
     points_for_review: int = 50
     points_for_photo: int = 100
+    # Правила возврата по поставщику заказа (app/returns/rules.py). Пусто: правила АвтоЕвро.
+    # Можно переопределить поля для поставщика, например {"shate": {...}}.
+    return_policies: dict[str, dict] = {}
+    # Учёт ИП на УСН «доходы»: ставка, ОКТМО для уведомлений и декларации, взносы «за себя».
+    # Сверено 2026-12-18 (Контур, ОСН): фикс 2026 — 57 390 ₽, 2027 — 61 154 ₽; 1% свыше 300 000 ₽,
+    # потолок 1% на 2027 — 342 923 ₽. Новые годы дописывать сюда.
+    usn_rate: float = 6
+    oktmo: str = ""
+    contrib_fixed: dict[int, int] = {2026: 57390, 2027: 61154}
+    contrib_1pct_cap: dict[int, int] = {2027: 342923}
     corporate_seat_price: int = 390  # ₽ за место в месяц (предложение, ждёт подтверждения)
     installments: str = "demo"  # demo / none; банк подключим отдельно
 

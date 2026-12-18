@@ -48,6 +48,8 @@ class CartItem(Base):
     rejects_percent: Mapped[float | None] = mapped_column(Float)
     delivery_days_max: Mapped[int | None] = mapped_column(Integer)
     warehouse: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    # со склада поставщика (наличие) или под заказ: от этого зависят сроки возврата
+    from_stock: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -70,6 +72,8 @@ class Order(Base):
     comment: Mapped[str | None] = mapped_column(String(500))
     review_reasons: Mapped[list] = mapped_column(JSON, default=list)
     supplier_order_id: Mapped[str | None] = mapped_column(String(64))
+    # код получения: клиент называет его или показывает QR при выдаче, заказ становится «Выполнен»
+    handover_code: Mapped[str | None] = mapped_column(String(8))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # для какой машины заказ: отчёт о расходах по машинам
@@ -110,6 +114,7 @@ class OrderItem(Base):
     rejects_percent: Mapped[float | None] = mapped_column(Float)
     delivery_days_max: Mapped[int | None] = mapped_column(Integer)
     warehouse: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    from_stock: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # дата, которую мы пообещали клиенту при оформлении
     eta_date: Mapped[date | None] = mapped_column(Date)
 

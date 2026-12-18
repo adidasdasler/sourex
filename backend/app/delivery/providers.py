@@ -35,7 +35,6 @@ class DeliveryProvider(Protocol):
 _STUB_POINTS = [
     PickupPoint("msk-1", "Москва", "ул. Тверская, 1 (тестовый ПВЗ)", "10:00–21:00"),
     PickupPoint("msk-2", "Москва", "Ленинский пр-т, 30 (тестовый ПВЗ)", "09:00–20:00"),
-    PickupPoint("prm-1", "Пермь", "ул. Ленина, 50 (тестовый ПВЗ)", "10:00–20:00"),
 ]
 
 
@@ -52,6 +51,9 @@ class StubDelivery:
         if point_id not in {p.id for p in _STUB_POINTS}:
             raise ValueError("Пункт выдачи не найден")
         return DeliveryQuote(price=get_settings().stub_delivery_price, days_min=1, days_max=3)
+
+    def _all(self) -> list[PickupPoint]:
+        return list(_STUB_POINTS)
 
     def point(self, point_id: str) -> PickupPoint | None:
         return next((p for p in _STUB_POINTS if p.id == point_id), None)
