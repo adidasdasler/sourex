@@ -113,14 +113,16 @@ const relTitle = (o: Offer) => o.reliability
 
 <template>
   <div class="container section stack">
-    <SearchBox :key="code" :initial="code" />
+    <PageHead kicker="Поиск по артикулу" :title="brand ? `${brand} ${code}` : code ? `Чей артикул ${code}?` : 'Найдите деталь по номеру'">
+      <SearchBox :key="code" :initial="code" />
+    </PageHead>
 
     <p v-if="loading" class="muted">Ищем…</p>
     <p v-else-if="error" class="error">{{ error }}</p>
 
     <template v-else-if="code && !brand">
-      <h2>Чей артикул {{ code }}?</h2>
-      <p v-if="!brands.length" class="muted">Ничего не нашли. Проверьте артикул.</p>
+      <p v-if="!brands.length" class="empty-s muted">Ничего не нашли. Проверьте артикул или отправьте задачу в <NuxtLink to="/selection">подбор под ключ</NuxtLink>.</p>
+      <p v-else class="muted">Такой номер есть у нескольких производителей. Выберите нужного.</p>
       <div class="brands">
         <NuxtLink v-for="b in brands" :key="b.brand" :to="{ query: { code: b.code, brand: b.brand } }" class="card brand">
           <b>{{ b.brand }}</b>
@@ -131,7 +133,7 @@ const relTitle = (o: Offer) => o.reliability
 
     <template v-else-if="brand">
       <div class="row">
-        <h2 class="grow">{{ brand }} {{ code }}</h2>
+        <span class="grow"></span>
         <button v-if="rate(brand)" class="btn btn-ghost btn-sm" @click="reviewBrand = brand.toUpperCase()">★ {{ rate(brand)!.avg }} · отзывы</button>
         <button v-if="pricesVisible" class="btn btn-ghost btn-sm" @click="watchPart">Следить за ценой</button>
         <button v-if="pricesVisible" class="btn btn-ghost btn-sm" @click="saveLater">На потом</button>
@@ -216,13 +218,22 @@ const relTitle = (o: Offer) => o.reliability
     </template>
 
     <template v-else>
-      <h2>Поиск по артикулу</h2>
-      <p class="muted">Введите номер детали. Подбор по VIN появится позже, а пока сохраните машину в гараже.</p>
+      <div class="hint-box">
+        <h2 class="sec-title plain">С чего начать</h2>
+        <p class="muted">Номер детали есть на самой детали, на упаковке или в каталоге производителя. Попробуйте один из частых:</p>
+        <div class="chips"><NuxtLink v-for="c in ['OC90', 'GDB3332', 'C2433', 'BKR6E']" :key="c" :to="{ path: '/search', query: { code: c } }" class="chip">{{ c }}</NuxtLink></div>
+        <p class="muted">Номера не знаете? Отправьте VIN в <NuxtLink to="/selection">подбор под ключ</NuxtLink>, и эксперт соберёт корзину за вас.</p>
+      </div>
     </template>
   </div>
 </template>
 
 <style scoped>
+.hint-box { display: flex; flex-direction: column; gap: 12px; max-width: 680px; padding: 8px 0; }
+.hint-box p { margin: 0; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 18px; padding: 6px 14px; font-weight: 700; color: var(--ink); text-decoration: none; transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+.chip:hover { border-color: var(--ink); }
 .brands { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .brand { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; }
 .brand:hover { border-color: var(--ink); }

@@ -3,7 +3,7 @@ from app.core.redis import get_redis
 from app.stock.service import auto_reorder
 from tests.conftest import login
 from tests.test_billing import buy
-from tests.test_orders import CHECKOUT, GOOD, admin, reset_mock  # noqa: F401
+from tests.test_orders import CHECKOUT, GOOD, admin, complete, reset_mock  # noqa: F401
 
 FILTER = {"brand": "knecht", "code": "oc90", "name": "Фильтр масляный", "qty": 5, "min_qty": 4}
 
@@ -54,8 +54,7 @@ async def test_receive_order_into_stock(client, admin):  # noqa: F811
     oid = r["order_id"]
     assert (await client.post(f"/api/business/stock/receive/{oid}")).status_code == 409
     await admin.post(f"/api/admin/orders/{oid}/approve")
-    for st in ["in_transit", "ready", "completed"]:
-        await admin.post(f"/api/admin/orders/{oid}/status", json={"status": st})
+    await complete(admin, oid)
     got = (await client.post(f"/api/business/stock/receive/{oid}")).json()
     assert got[0]["code"] == "OC90" and got[0]["qty"] == 2
     assert (await client.post(f"/api/business/stock/receive/{oid}")).status_code == 409

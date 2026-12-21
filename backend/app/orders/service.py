@@ -22,6 +22,7 @@ from app.auth.models import User
 from app.catalog import service as catalog
 from app.core.config import get_settings
 from app.core.redis import redis_client
+from app.delivery import logistics
 from app.delivery.providers import get_delivery
 from app.garage.models import Vehicle
 from app.orders.models import CartItem, Order, OrderEvent, OrderItem
@@ -40,7 +41,7 @@ STATUSES = {
     "supplier_error": "Ошибка у поставщика",
     "in_transit": "В пути",
     "ready": "Ждёт в пункте выдачи",
-    "completed": "Получен",
+    "completed": "Выполнен",
     "canceled": "Отменён",
     "refund_pending": "Возврат денег",
 }
@@ -49,7 +50,6 @@ STATUSES = {
 ADMIN_TRANSITIONS = {
     "ordered": {"in_transit", "canceled"},
     "in_transit": {"ready"},
-    "ready": {"completed"},
     "refund_pending": {"canceled"},
 }
 
@@ -129,6 +129,7 @@ def _fill(item: CartItem, offer: SupplierOffer) -> None:
     item.rejects_percent = offer.rejects_percent
     item.delivery_days_max = offer.delivery_days_max
     item.warehouse = offer.warehouse
+    item.from_stock = offer.is_own_stock
 
 
 @dataclass
@@ -245,11 +246,14 @@ async def total_savings(db: AsyncSession, user: User) -> dict:
 
 @dataclass
 class CheckoutData:
-    point_id: str
+    point_id: str | None
     recipient_name: str
     recipient_phone: str
     comment: str | None = None
     vehicle_id: uuid.UUID | None = None
+    method: str = "pickup"
+    city: str | None = None
+    address: str | None = None
 
 
 async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutData) -> Order:
@@ -262,9 +266,12 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
         v = await db.get(Vehicle, data.vehicle_id)
         if v is None or v.user_id != user.id:
             raise OrderError("Машина не найдена", "bad_vehicle")
-    delivery = get_delivery()
+    city = data.city
+    if city is None and data.point_id:
+        p = get_delivery().point(data.point_id)
+        city = p.city if p else ""
     try:
-        quote = await delivery.quote(data.point_id)
+        quote = await logistics.quote(city or "", data.method, data.point_id, data.address)
     except ValueError as e:
         raise OrderError(str(e), "bad_point") from e
 
@@ -294,7 +301,6 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
     subtotal = sum(i.price * i.qty for i in items)
     scheme = get_money_scheme()
     fee = scheme.service_fee(subtotal)
-    point = delivery.point(data.point_id)
     order = Order(
         user_id=user.id,
         status="awaiting_payment",
@@ -303,8 +309,8 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
         delivery_price=quote.price,
         total=subtotal + fee + quote.price,
         money_scheme=scheme.code,
-        delivery_provider=delivery.name,
-        delivery_point={"id": point.id, "city": point.city, "address": point.address},
+        delivery_provider=quote.provider,
+        delivery_point=quote.point,
         recipient_name=data.recipient_name,
         recipient_phone=data.recipient_phone,
         comment=data.comment,
@@ -327,6 +333,7 @@ async def checkout(db: AsyncSession, redis: Redis, user: User, data: CheckoutDat
                 rejects_percent=i.rejects_percent,
                 delivery_days_max=i.delivery_days_max,
                 warehouse=i.warehouse,
+                from_stock=i.from_stock,
                 eta_date=await eta_date(redis, i.supplier, i.warehouse, i.delivery_days_max),
             )
             for i in items
@@ -480,7 +487,42 @@ async def set_status(db: AsyncSession, order: Order, status: str, note: str | No
             f"Нельзя перевести из «{STATUSES[order.status]}» в «{STATUSES.get(status, status)}»"
         )
     _event(order, status, note, by_admin=True)
+    if status in ("in_transit", "ready") and not order.handover_code:
+        await _send_handover_code(db, order)
     await db.commit()
+    return order
+
+
+async def _send_handover_code(db: AsyncSession, order: Order) -> None:
+    import secrets
+
+    from app.auth.models import User
+    from app.notifications.service import notify
+
+    order.handover_code = f"{secrets.randbelow(10**6):06d}"
+    user = await db.get(User, order.user_id)
+    await notify(
+        db,
+        user,
+        "order",
+        f"Код получения заказа №{order.number}",
+        f"Назовите код {order.handover_code} или покажите QR из кабинета при получении. "
+        "Не сообщайте код, пока не проверили детали.",
+        "/cabinet?tab=orders",
+    )
+
+
+async def confirm_handover(db: AsyncSession, order: Order, code: str, by: str) -> Order:
+    """Получение подтверждено кодом из SMS/письма или QR: заказ «Выполнен», уходит чек расчёта."""
+    if order.status not in ("in_transit", "ready"):
+        raise OrderError("Заказ ещё не передан в доставку или уже выполнен")
+    if not order.handover_code or code.strip() != order.handover_code:
+        raise OrderError("Код не совпадает")
+    _event(order, "completed", f"Получение подтверждено кодом ({by})", by_admin=True)
+    await db.commit()
+    from app.fiscal.service import on_order_completed
+
+    await on_order_completed(db, order)
     return order
 
 

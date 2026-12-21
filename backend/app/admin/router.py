@@ -248,6 +248,20 @@ async def reject_order(
     return await _order_action(db, order_id, lambda o: orders_service.reject(db, o, body.reason))
 
 
+class HandoverIn(BaseModel):
+    code: str = Field(min_length=4, max_length=8)
+
+
+@router.post("/orders/{order_id}/handover")
+async def order_handover(
+    order_id: uuid.UUID, body: HandoverIn, _: AdminUser, db: DbSession
+) -> AdminOrderOut:
+    """Подтвердить получение кодом клиента или по QR: заказ становится «Выполнен»."""
+    return await _order_action(
+        db, order_id, lambda o: orders_service.confirm_handover(db, o, body.code, "сотрудник")
+    )
+
+
 @router.post("/orders/{order_id}/status")
 async def order_status(
     order_id: uuid.UUID, body: StatusIn, _: AdminUser, db: DbSession

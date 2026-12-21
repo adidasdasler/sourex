@@ -24,11 +24,7 @@ async function toCart() {
   <div class="container section stack">
     <p v-if="error" class="error">{{ error }}</p>
     <template v-if="e">
-      <div>
-        <span class="muted">Смета от {{ e.author }}, {{ date(e.created_at) }}<template v-if="e.client_name"> · для клиента {{ e.client_name }}</template></span>
-        <h1>{{ e.title }}</h1>
-        <p v-if="e.note">{{ e.note }}</p>
-      </div>
+      <PageHead :kicker="`Смета от ${e.author}, ${date(e.created_at)}${e.client_name ? ' · для клиента ' + e.client_name : ''}`" :title="e.title" :lead="e.note || undefined" />
       <div v-if="e.business" class="table-wrap">
         <table class="table">
           <thead><tr><th>Деталь</th><th class="num">Кол-во</th><th v-if="e.is_mine" class="num">Опт</th><th class="num">Цена</th><th class="num">Сумма</th></tr></thead>

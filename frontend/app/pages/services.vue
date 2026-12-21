@@ -46,8 +46,7 @@ const tone: Record<string, string> = { confirmed: 'badge-good', new: 'badge-warn
 
 <template>
   <div class="container section stack">
-    <h1>Установка и шиномонтаж</h1>
-    <p class="muted lead">Проверенные сервисы-партнёры: поставят купленные у нас детали, сделают диагностику, переобуют машину и сохранят шины до следующего сезона.</p>
+    <PageHead kicker="Сервисы-партнёры" title="Установка и шиномонтаж" lead="Поставят купленные у нас детали, сделают диагностику, переобуют машину и сохранят шины до следующего сезона." />
     <div class="row">
       <div class="seg">
         <button class="segb" :class="{ on: kind === 'service' }" @click="kind = 'service'">Автосервисы</button>

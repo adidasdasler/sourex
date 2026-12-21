@@ -30,9 +30,7 @@ const pct = (g: Gb) => Math.min(100, Math.round((g.joined_qty / g.target_qty) * 
 
 <template>
   <div v-if="club" class="container section stack">
-    <NuxtLink to="/clubs" class="muted">← Все клубы</NuxtLink>
-    <h1>Клуб {{ title }}</h1>
-    <p class="muted">{{ club.members }} в клубе<span v-if="club.is_member"> · вы участник</span></p>
+    <PageHead :back="{ to: '/clubs', label: 'Все клубы' }" kicker="Клуб владельцев" :title="title" :lead="`${club.members} в клубе${club.is_member ? ' · вы участник' : ''}`" />
     <p v-if="error" class="error">{{ error }}</p>
     <div class="lay">
       <div class="stack">

@@ -34,8 +34,7 @@ const toSelection = () => navigateTo({ path: '/selection', query: { text: res.va
 
 <template>
   <div class="container section stack">
-    <h1>Что с машиной?</h1>
-    <p class="lead">Опишите своими словами, что слышите или чувствуете. Подскажем частые причины, какие детали обычно меняют и насколько это срочно.</p>
+    <PageHead kicker="Диагностика" title="Что с машиной?" lead="Опишите своими словами, что слышите или чувствуете. Подскажем частые причины, какие детали обычно меняют и насколько это срочно." />
     <div class="lay">
       <form class="card stack" @submit.prevent="diagnose">
         <label v-if="cars.length" class="field">Машина

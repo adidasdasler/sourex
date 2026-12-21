@@ -1,12 +1,15 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app import models as _models  # noqa: F401  регистрирует все модели
+from app.accounting import router as accounting
 from app.admin import router as admin
 from app.affiliates import router as affiliates
 from app.api import health
 from app.auth import router as auth
 from app.billing import router as billing
+from app.billing.providers import PaymentsUnavailable
 from app.budget import router as budget
 from app.business import router as business
 from app.calculator import router as calculator
@@ -18,6 +21,7 @@ from app.corporate import router as corporate
 from app.delivery import router as delivery
 from app.diagnosis import router as diagnosis
 from app.export import router as export
+from app.fiscal import router as fiscal
 from app.garage import router as garage
 from app.gifts import router as gifts
 from app.installments import router as installments
@@ -30,6 +34,8 @@ from app.public import router as public
 from app.push import router as push
 from app.recalls import router as recalls
 from app.recognition import router as recognition
+from app.reports import router as reports
+from app.returns import router as returns
 from app.reviews import router as reviews
 from app.selection import router as selection
 from app.stock import router as stock
@@ -49,12 +55,19 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(health.router, prefix="/api")
+
+    @app.exception_handler(PaymentsUnavailable)
+    async def _payments_off(_: Request, __: PaymentsUnavailable) -> JSONResponse:
+        msg = "Онлайн-оплата подключается и скоро заработает. Напишите нам, оформим вручную."
+        return JSONResponse({"detail": msg}, status_code=503)
+
     app.include_router(auth.router, prefix="/api")
     app.include_router(catalog.router, prefix="/api")
     app.include_router(billing.router, prefix="/api")
     app.include_router(garage.router, prefix="/api")
     app.include_router(orders.router, prefix="/api")
     app.include_router(delivery.router, prefix="/api")
+    app.include_router(delivery.admin_router, prefix="/api")
     app.include_router(watches.router, prefix="/api")
     app.include_router(tips.router, prefix="/api")
     app.include_router(lists.router, prefix="/api")
@@ -71,6 +84,10 @@ def create_app() -> FastAPI:
     app.include_router(affiliates.router, prefix="/api")
     app.include_router(diagnosis.router, prefix="/api")
     app.include_router(budget.router, prefix="/api")
+    app.include_router(accounting.router, prefix="/api")
+    app.include_router(reports.router, prefix="/api")
+    app.include_router(returns.router, prefix="/api")
+    app.include_router(fiscal.router, prefix="/api")
     app.include_router(stock.router, prefix="/api")
     app.include_router(export.router, prefix="/api")
     app.include_router(corporate.router, prefix="/api")

@@ -26,8 +26,7 @@ const short: Record<string, string> = { economy: 'Эконом', middle: 'Сре
 
 <template>
   <div class="container section stack">
-    <h1>Сколько стоит содержать машину</h1>
-    <p class="muted lead">Плановое ТО и детали, которые изнашиваются: сколько уйдёт за год по нашим ценам и в обычном магазине. Цены типичные для класса машины.</p>
+    <PageHead kicker="Калькулятор" title="Сколько стоит содержать машину" lead="Плановое ТО и детали, которые изнашиваются: сколько уйдёт за год по нашим ценам и в обычном магазине. Цены типичные для класса машины." />
 
     <div class="card stack ctl">
       <div class="seg" role="radiogroup" aria-label="Класс машины">

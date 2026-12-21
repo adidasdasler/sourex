@@ -21,8 +21,7 @@ const monthYear = (s: string) => new Date(s).toLocaleDateString('ru-RU', { month
 
 <template>
   <div class="container section stack">
-    <h1>Проверка машины перед покупкой</h1>
-    <p class="lead">Введите VIN машины, которую смотрите. Расскажем, что проверить на осмотре, есть ли отзывные кампании и сколько уйдёт на обслуживание в первый год.</p>
+    <PageHead kicker="Перед покупкой" title="Проверка машины по VIN" lead="Введите VIN машины, которую смотрите. Расскажем, что проверить на осмотре, есть ли отзывные кампании и сколько уйдёт на обслуживание в первый год." />
     <form class="card form" @submit.prevent="check">
       <label class="field">VIN<input v-model="form.vin" class="input up" maxlength="17" required placeholder="XTA219170K0123456" /></label>
       <label class="field">Модель<input v-model="form.model" class="input" maxlength="64" placeholder="Rio" /></label>
@@ -33,6 +32,7 @@ const monthYear = (s: string) => new Date(s).toLocaleDateString('ru-RU', { month
 
     <template v-if="res">
       <h2>{{ [res.make, res.model, res.year].filter(Boolean).join(' ') || 'Машина' }}</h2>
+      <VinSelection :vin="res.vin" />
       <div class="grid">
         <div class="card stack">
           <h3>На что смотреть</h3>

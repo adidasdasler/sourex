@@ -38,10 +38,10 @@ async function verify() {
 
 <template>
   <div class="container section">
+    <PageHead kicker="Вход и регистрация" title="Войдите по почте" lead="Пришлём код, пароль не нужен. Если аккаунта ещё нет, он создастся сам." />
     <div class="card box stack">
-      <h2>Вход</h2>
+      <h2>Почта</h2>
       <form v-if="step === 'email'" class="stack" @submit.prevent="sendCode">
-        <p class="muted">Пришлём код на почту. Пароль не нужен.</p>
         <label class="field">Почта
           <input v-model="email" class="input" type="email" required autocomplete="email" placeholder="you@example.ru" />
         </label>
