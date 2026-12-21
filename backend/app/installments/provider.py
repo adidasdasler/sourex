@@ -52,6 +52,7 @@ class DemoInstallments:
 
 
 def get_installments() -> InstallmentProvider | None:
-    if get_settings().installments == "demo":
+    s = get_settings()
+    if s.installments == "demo" and s.env in ("dev", "test"):
         return DemoInstallments()
     return None

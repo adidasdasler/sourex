@@ -34,6 +34,10 @@ npm run dev
 (`SOUREX_API_URL`, по умолчанию `http://localhost:8000`). Код входа в режиме разработки
 печатается в лог бэкенда. Чтобы зайти в админку, добавьте свою почту в `SOUREX_ADMIN_EMAILS`.
 
+## Запуск на сервере
+
+Пошаговая инструкция: [deploy/DEPLOY.md](deploy/DEPLOY.md). Рабочая сборка: `docker-compose.prod.yml`.
+
 ## Тесты и линтер
 
 ```bash

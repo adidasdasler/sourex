@@ -1,5 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app import models as _models  # noqa: F401  регистрирует все модели
 from app.accounting import router as accounting
@@ -8,6 +9,7 @@ from app.affiliates import router as affiliates
 from app.api import health
 from app.auth import router as auth
 from app.billing import router as billing
+from app.billing.providers import PaymentsUnavailable
 from app.budget import router as budget
 from app.business import router as business
 from app.calculator import router as calculator
@@ -53,6 +55,12 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(health.router, prefix="/api")
+
+    @app.exception_handler(PaymentsUnavailable)
+    async def _payments_off(_: Request, __: PaymentsUnavailable) -> JSONResponse:
+        msg = "Онлайн-оплата подключается и скоро заработает. Напишите нам, оформим вручную."
+        return JSONResponse({"detail": msg}, status_code=503)
+
     app.include_router(auth.router, prefix="/api")
     app.include_router(catalog.router, prefix="/api")
     app.include_router(billing.router, prefix="/api")

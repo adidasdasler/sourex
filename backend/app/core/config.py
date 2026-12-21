@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -122,6 +123,16 @@ class Settings(BaseSettings):
     vapid_public_key: str = ""
     vapid_private_key: str = ""
     vapid_subject: str = "mailto:support@sourex.ru"
+
+    @model_validator(mode="after")
+    def _prod_secrets(self) -> "Settings":
+        if self.env in ("dev", "test"):
+            return self
+        if self.secret_key == "dev-secret-change-me" or len(self.secret_key) < 32:
+            raise ValueError("SOUREX_SECRET_KEY: задайте случайную строку от 32 символов")
+        if "sourex:sourex@" in self.database_url:
+            raise ValueError("SOUREX_DATABASE_URL: пароль базы по умолчанию на сервере нельзя")
+        return self
 
     @property
     def cookie_secure(self) -> bool:

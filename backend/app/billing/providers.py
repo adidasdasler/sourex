@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from app.billing.models import Payment
+from app.core.config import get_settings
 
 
 @dataclass
@@ -33,5 +34,13 @@ class FakeProvider:
         )
 
 
+class PaymentsUnavailable(Exception):
+    """Онлайн-оплата не подключена: на рабочем сервере тестовую оплату не показываем."""
+
+
 def get_provider() -> PaymentProvider:
+    s = get_settings()
+    if s.env not in ("dev", "test"):
+        # Настоящий провайдер (Робокасса или другой) появится здесь по payment_provider.
+        raise PaymentsUnavailable
     return FakeProvider()
